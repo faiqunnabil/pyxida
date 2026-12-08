@@ -99,7 +99,13 @@ export async function chat(request: Request, fetcher: LlmFetch = fetch) {
         response = await fetcher(endpoint, {
           method: 'POST',
           headers: { Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json', 'X-Title': 'Pyxida' },
-          body: JSON.stringify({ model: config.model, temperature: 0, max_tokens: 4_000, ...request }),
+          body: JSON.stringify({
+            model: config.model,
+            temperature: 0,
+            max_tokens: 4_000,
+            reasoning: { effort: 'low' },
+            ...request,
+          }),
           signal: AbortSignal.timeout(90_000),
         })
       } catch (error) {

@@ -44,6 +44,8 @@ async function aiSources(crawler: Crawler) {
       console.log(JSON.stringify({ event: 'sources_discovered', found: found.length }))
     } catch (error) {
       console.error('Source discovery:', error instanceof Error ? error.message : error)
+      // Web search is billed even when it fails, so a failed run also waits a week.
+      await recordDiscoveryRun(0)
     }
   }
   const discovered = (await listDiscoveredSources('active')).map((source) => ({

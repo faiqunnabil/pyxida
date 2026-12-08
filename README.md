@@ -17,6 +17,8 @@ Open [Pyxida on localhost](http://localhost:3000). Set `PYXIDA_PORT` in `.env` t
 
 Check a crawl manually with `docker compose run --rm worker npm run crawl`. Logs show source status, counts, and rejection reasons. Published opportunities appear only after a source is reachable and the worker has validated the listing and its official application path. On-site, remote, and hybrid sections use explicit source information. A remote role may restrict applicants by country or time zone.
 
+Follow new listings in a feed reader at `/feed.xml`, or subscribe to deadlines in a calendar app at `/calendar.ics`. Both accept `?category=` with a category such as `internship` or `scholarship`, and each listing page offers its own deadline as an `.ics` file. Listings first seen in the last 48 hours carry a "New" badge.
+
 ## Development
 
 Use Node.js 24 and run `npm ci`, then `npm run check` for lint, formatting, type checks, and tests. Manage sources found by AI search with `npm run sources -- list pending`, `npm run sources -- approve <url>`, `npm run sources -- reject <url>`, or run a search now with `npm run sources -- discover`. `npm run build` prepares the standalone web server. Enable the repository's local pre-commit hook with `git config core.hooksPath .githooks`. Run `npm audit` from the project directory to check advisories against the lockfile.

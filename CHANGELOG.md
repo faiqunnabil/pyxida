@@ -6,6 +6,10 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- RSS feeds and iCalendar deadline feeds for the whole catalogue or one category, and an "Add deadline to calendar" button on each listing.
+- A "New" badge for listings first seen in the last 48 hours, a "Newest first" sort, and a deadline filter for the next 7 or 30 days.
+- Job descriptions taken from the listing's own role sentences when the source gives none.
+- A list of sources that passed no listings in recent crawls on the verification page.
 - An Ask Pyxida assistant that answers from the current catalogue through OpenRouter tool calls.
 - AI extraction of open calls from official programme pages, published only after quote, date, and link checks.
 - AI review of verified listings for closure notices and fee requests, with summaries and quoted employment types.
@@ -24,11 +28,21 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Changed
 
+- Default to the free `nvidia/nemotron-3.5-super-vl:free` model, pace requests to the free-tier limits, and use it only for jobs without a stated employment type.
+- Contract Jobs show the work arrangement filter.
 - Use English throughout the catalogue and keep redirects for the previous page URLs.
 
 ### Fixed
 
+- Labelled jobs fill each board's cap before unlabelled ones, so internships are no longer crowded out when AI review is on.
+- The Telkom University scholarship verifies against its client-rendered signup page.
+- The assistant always answers within four rounds and keeps catalogue links that contain spaces.
+- Listing review ignores conversational model summaries, and failed source discovery waits a week instead of retrying every crawl.
 - Treat `robots.txt` client errors as unrestricted and follow its redirects, as RFC 9309 describes, which restores the Ashby boards.
+
+### Removed
+
+- SmartRecruiters boards and Amazon Jobs, whose `robots.txt` disallows crawling the API or application sign-in pages.
 
 ### Security
 

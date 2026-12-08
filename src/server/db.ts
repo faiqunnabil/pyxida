@@ -1,6 +1,6 @@
 import pg from 'pg'
 import type { PoolClient } from 'pg'
-import type { Catalog, Opportunity, VerificationOverview } from '../opportunity'
+import type { Catalog, Category, Opportunity, VerificationOverview } from '../opportunity'
 import { crawlIntervalMinutes } from './crawl-config'
 import type { LlmCache } from './llm'
 
@@ -134,4 +134,46 @@ export const llmCache: LlmCache = {
 
 export async function pruneLlmCache() {
   await database().query("DELETE FROM llm_cache WHERE created_at < now() - interval '30 days'")
+}
+
+export type DiscoveredSource = {
+  url: string
+  category: Category
+  organization: string
+  reason: string
+  status: 'pending' | 'active' | 'rejected'
+  discoveredAt: string
+}
+
+export async function listDiscoveredSources(status?: DiscoveredSource['status']) {
+  const result = await database().query<DiscoveredSource>(
+    `SELECT url, category, organization, reason, status, discovered_at::text AS "discoveredAt"
+     FROM discovered_sources WHERE $1::text IS NULL OR status = $1 ORDER BY discovered_at DESC`,
+    [status ?? null],
+  )
+  return result.rows
+}
+
+export async function saveDiscoveredSources(sources: Array<Omit<DiscoveredSource, 'discoveredAt'>>) {
+  for (const source of sources) {
+    await database().query(
+      `INSERT INTO discovered_sources (url, category, organization, reason, status)
+       VALUES ($1, $2, $3, $4, $5) ON CONFLICT (url) DO NOTHING`,
+      [source.url, source.category, source.organization, source.reason, source.status],
+    )
+  }
+}
+
+export async function setDiscoveredStatus(url: string, status: DiscoveredSource['status']) {
+  const result = await database().query('UPDATE discovered_sources SET status = $2 WHERE url = $1', [url, status])
+  return result.rowCount === 1
+}
+
+export async function lastDiscoveryAt() {
+  const result = await database().query<{ at: Date | null }>('SELECT max(finished_at) AS at FROM discovery_runs')
+  return result.rows[0]?.at ?? null
+}
+
+export async function recordDiscoveryRun(found: number) {
+  await database().query('INSERT INTO discovery_runs (found) VALUES ($1)', [found])
 }

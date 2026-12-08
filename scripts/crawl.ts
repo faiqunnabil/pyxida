@@ -1,17 +1,30 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { crawlIntervalMinutes } from '../src/server/crawl-config'
 import { officialPages, officialPageSource } from '../src/server/ai-pages'
-import { closeDatabase, database, llmCache, pruneLlmCache, replaceSource } from '../src/server/db'
+import {
+  closeDatabase,
+  database,
+  lastDiscoveryAt,
+  listDiscoveredSources,
+  llmCache,
+  pruneLlmCache,
+  recordDiscoveryRun,
+  replaceSource,
+  saveDiscoveredSources,
+} from '../src/server/db'
 import { feedSources } from '../src/server/feeds'
 import { createCrawler, CrawlError } from '../src/server/http'
+import type { Crawler } from '../src/server/http'
 import { jobSources } from '../src/server/jobs'
 import { llmConfig } from '../src/server/llm'
 import { programSources } from '../src/server/programs'
 import { review } from '../src/server/review'
+import { discoverSources } from '../src/server/source-discovery'
 import { verifyCandidate } from '../src/server/verify'
 import type { Opportunity } from '../src/opportunity'
 
 const staticSources = [...jobSources, ...feedSources, ...programSources]
+const discoveryIntervalMs = 7 * 86_400_000
 const watch = process.argv.includes('--watch')
 const interval = crawlIntervalMinutes()
 const shutdown = new AbortController()
@@ -19,8 +32,26 @@ const stop = () => shutdown.abort()
 process.once('SIGINT', stop)
 process.once('SIGTERM', stop)
 
-function aiSources() {
-  return llmConfig() ? officialPages.map((page) => officialPageSource(page, { cache: llmCache })) : []
+async function aiSources(crawler: Crawler) {
+  if (!llmConfig()) return []
+  const last = await lastDiscoveryAt()
+  if (!last || Date.now() - last.getTime() > discoveryIntervalMs) {
+    try {
+      const known = new Set((await listDiscoveredSources()).map((source) => source.url))
+      const found = await discoverSources(crawler, known, { cache: llmCache })
+      await saveDiscoveredSources(found)
+      await recordDiscoveryRun(found.length)
+      console.log(JSON.stringify({ event: 'sources_discovered', found: found.length }))
+    } catch (error) {
+      console.error('Source discovery:', error instanceof Error ? error.message : error)
+    }
+  }
+  const discovered = (await listDiscoveredSources('active')).map((source) => ({
+    url: source.url,
+    organization: source.organization,
+    categories: [source.category],
+  }))
+  return [...officialPages, ...discovered].map((page) => officialPageSource(page, { cache: llmCache }))
 }
 
 async function crawl() {
@@ -33,7 +64,7 @@ async function crawl() {
     }
 
     const crawler = createCrawler()
-    const sources = [...staticSources, ...aiSources()]
+    const sources = [...staticSources, ...(await aiSources(crawler))]
     const summary = []
     for (let start = 0; start < sources.length && !shutdown.signal.aborted; start += 4) {
       const scans = await Promise.all(

@@ -30,73 +30,98 @@ const kalibrrQueries = [
   'intern',
 ]
 
+const kalibrrSearchRules = [{ host: kalibrrHost, path: /^\/kjs\/job_board\/search$/ }]
+const indonesianFirst = (a: Candidate, b: Candidate) => (a.region === b.region ? 0 : a.region === 'indonesia' ? -1 : 1)
+
+function kalibrrRows(feed: Page) {
+  const rows = jsonRecord(json(feed)).jobs
+  if (!Array.isArray(rows)) throw new CrawlError('unexpected Kalibrr feed format')
+  return rows.map(jsonRecord)
+}
+
+function kalibrrCandidate(feed: Page, record: Record<string, unknown>): Candidate[] {
+  const id = String(record.id ?? '')
+  const title = field(record, 'name')
+  const slug = field(record, 'slug')
+  const company = jsonRecord(record.company)
+  const code = field(company, 'code')
+  if (!/^\d+$/.test(id) || !/^[\w-]+$/.test(slug) || !/^[\w-]+$/.test(code)) return []
+  if (record.visibility !== 'public' || record.apply_redirect_url) return []
+  const category = classifyEmployment(title, field(record, 'tenure'))
+  const jobField = classifyField(title)
+  const place = jsonRecord(jsonRecord(record.google_location ?? {}).address_components ?? {})
+  const location = [field(place, 'city'), field(place, 'country')].filter(Boolean).join(', ')
+  const deadline = field(record, 'application_end_date')
+  if (!category || !jobField || !location || !deadline) return []
+  const listing = `https://${kalibrrHost}/c/${code}/jobs/${id}/${slug}`
+  const listingRules = [{ host: kalibrrHost, path: new RegExp(`^/c/${code}/jobs/${id}/${slug}$`) }]
+  const applicationRules = [{ host: kalibrrHost, path: new RegExp(`^/c/${code}/jobs/${id}/${slug}/apply$`) }]
+  return [
+    {
+      key: `kalibrr:${id}`,
+      title,
+      organization: field(company, 'name') || field(record, 'company_name'),
+      category,
+      subtype: jobLabels[category],
+      location,
+      region: region(location),
+      featured: false,
+      field: jobField,
+      workMode: record.is_work_from_home === true ? 'remote' : record.is_hybrid === true ? 'hybrid' : null,
+      description: '',
+      discoveryUrl: feed.url.href,
+      listingUrl: listing,
+      listingRules,
+      applicationRules,
+      inspect(page: Page) {
+        const parsed = Date.parse(deadline)
+        if (!Number.isFinite(parsed)) throw new CrawlError('invalid date in the job feed')
+        return {
+          title: pageTitle(page),
+          text: htmlContent(page).text,
+          application: `${listing}/apply`,
+          deadline: new Date(parsed).toISOString(),
+          status: 'published-by-recruiter' as const,
+        }
+      },
+      applicationMatches: (destination: Page) => matchesTitle(title, pageTitle(destination)),
+    } satisfies Candidate,
+  ]
+}
+
 export const kalibrr: Source = {
   key: 'kalibrr',
   async discover(crawler) {
-    const searchRules = [{ host: kalibrrHost, path: /^\/kjs\/job_board\/search$/ }]
     const records = new Map<string, { feed: Page; record: Record<string, unknown> }>()
     for (const text of kalibrrQueries) {
       const feed = await crawler.get(
         `${kalibrrSearch}?${new URLSearchParams({ limit: '100', offset: '0', text })}`,
-        searchRules,
+        kalibrrSearchRules,
       )
-      const rows = jsonRecord(json(feed)).jobs
-      if (!Array.isArray(rows)) throw new CrawlError('unexpected Kalibrr feed format')
-      for (const record of rows.map(jsonRecord)) records.set(String(record.id), { feed, record })
+      for (const record of kalibrrRows(feed)) records.set(String(record.id), { feed, record })
     }
     return [...records.values()]
-      .flatMap(({ feed, record }) => {
-        const id = String(record.id ?? '')
-        const title = field(record, 'name')
-        const slug = field(record, 'slug')
-        const company = jsonRecord(record.company)
-        const code = field(company, 'code')
-        if (!/^\d+$/.test(id) || !/^[\w-]+$/.test(slug) || !/^[\w-]+$/.test(code)) return []
-        if (record.visibility !== 'public' || record.apply_redirect_url) return []
-        const category = classifyEmployment(title, field(record, 'tenure'))
-        const jobField = classifyField(title)
-        const place = jsonRecord(jsonRecord(record.google_location ?? {}).address_components ?? {})
-        const location = [field(place, 'city'), field(place, 'country')].filter(Boolean).join(', ')
-        const deadline = field(record, 'application_end_date')
-        if (!category || !jobField || !location || !deadline) return []
-        const listing = `https://${kalibrrHost}/c/${code}/jobs/${id}/${slug}`
-        const listingRules = [{ host: kalibrrHost, path: new RegExp(`^/c/${code}/jobs/${id}/${slug}$`) }]
-        const applicationRules = [{ host: kalibrrHost, path: new RegExp(`^/c/${code}/jobs/${id}/${slug}/apply$`) }]
-        return [
-          {
-            key: `kalibrr:${id}`,
-            title,
-            organization: field(company, 'name') || field(record, 'company_name'),
-            category,
-            subtype: jobLabels[category],
-            location,
-            region: region(location),
-            featured: false,
-            field: jobField,
-            workMode: record.is_work_from_home === true ? 'remote' : record.is_hybrid === true ? 'hybrid' : null,
-            description: '',
-            discoveryUrl: feed.url.href,
-            listingUrl: listing,
-            listingRules,
-            applicationRules,
-            inspect(page: Page) {
-              const parsed = Date.parse(deadline)
-              if (!Number.isFinite(parsed)) throw new CrawlError('invalid date in the job feed')
-              return {
-                title: pageTitle(page),
-                text: htmlContent(page).text,
-                application: `${listing}/apply`,
-                deadline: new Date(parsed).toISOString(),
-                status: 'published-by-recruiter' as const,
-              }
-            },
-            applicationMatches: (destination: Page) => matchesTitle(title, pageTitle(destination)),
-          } satisfies Candidate,
-        ]
-      })
-      .sort((a, b) => (a.region === b.region ? 0 : a.region === 'indonesia' ? -1 : 1))
+      .flatMap(({ feed, record }) => kalibrrCandidate(feed, record))
+      .sort(indonesianFirst)
       .slice(0, 60)
   },
+}
+
+export function kalibrrCompany(code: string, limit: number): Source {
+  return {
+    key: `kalibrr-${code}`,
+    async discover(crawler) {
+      const feed = await crawler.get(
+        `${kalibrrSearch}?${new URLSearchParams({ limit: '100', offset: '0', company: code })}`,
+        kalibrrSearchRules,
+      )
+      // Kalibrr ignores the company filter in some queries, so each row's employer is checked again.
+      return kalibrrRows(feed)
+        .filter((record) => field(jsonRecord(record.company), 'code') === code)
+        .flatMap((record) => kalibrrCandidate(feed, record))
+        .slice(0, limit)
+    },
+  }
 }
 
 export function ctftimeSource(now = () => new Date()): Source {

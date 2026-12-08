@@ -6,6 +6,10 @@ x-database-env: &database-env
   PGUSER: pyxida
   PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
 
+x-openrouter-env: &openrouter-env
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OPENROUTER_MODEL: ${OPENROUTER_MODEL:-anthropic/claude-haiku-5.5}
+
 services:
   db:
     image: postgres:18-alpine
@@ -35,7 +39,7 @@ services:
       context: .
       target: worker
     environment:
-      <<: *database-env
+      <<: [*database-env, *openrouter-env]
       CRAWL_INTERVAL_MINUTES: ${CRAWL_INTERVAL_MINUTES:-180}
     depends_on:
       migrate:
@@ -48,7 +52,7 @@ services:
       context: .
       target: web
     environment:
-      <<: *database-env
+      <<: [*database-env, *openrouter-env]
       CRAWL_INTERVAL_MINUTES: ${CRAWL_INTERVAL_MINUTES:-180}
       NITRO_HOST: 0.0.0.0
       NITRO_PORT: 3000

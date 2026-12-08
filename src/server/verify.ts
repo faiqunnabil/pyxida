@@ -33,6 +33,7 @@ export type Candidate = {
   applicationRules: UrlRule[]
   inspect(page: Page, crawler: Crawler): Promise<Proof> | Proof
   applicationMatches?(page: Page, listing: Page): boolean
+  needsEmployment?: boolean
 }
 
 export const normalized = (value: string) =>
@@ -91,7 +92,15 @@ export function field(record: Record<string, unknown>, name: string) {
   return typeof value === 'string' ? words(value) : ''
 }
 
-export async function verify(candidate: Candidate, crawler: Crawler, now = new Date()): Promise<Opportunity> {
+export async function verify(candidate: Candidate, crawler: Crawler, now = new Date()) {
+  return (await verifyCandidate(candidate, crawler, now)).opportunity
+}
+
+export async function verifyCandidate(
+  candidate: Candidate,
+  crawler: Crawler,
+  now = new Date(),
+): Promise<{ opportunity: Opportunity; text: string }> {
   if ((isJobCategory(candidate.category) || candidate.category === 'conference') && !candidate.field)
     throw new CrawlError('outside the supported fields')
   const listing = await crawler.get(candidate.listingUrl, candidate.listingRules)
@@ -130,7 +139,7 @@ export async function verify(candidate: Candidate, crawler: Crawler, now = new D
     throw new CrawlError('application page did not match or is closed')
   }
 
-  return {
+  const opportunity: Opportunity = {
     id: createHash('sha256').update(candidate.key).digest('hex').slice(0, 24),
     title: candidate.title,
     organization: candidate.organization,
@@ -156,5 +165,7 @@ export async function verify(candidate: Candidate, crawler: Crawler, now = new D
         url: proof.statusUrl ?? listing.url.href,
       },
     ],
+    review: null,
   }
+  return { opportunity, text: proof.text }
 }

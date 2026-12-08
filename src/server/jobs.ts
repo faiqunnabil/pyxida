@@ -2,6 +2,7 @@ import { load } from 'cheerio'
 import { jobLabels } from '../opportunity'
 import type { Region } from '../opportunity'
 import { classifyEmployment, classifyField, classifyWorkMode } from './classification'
+import { llmConfig } from './llm'
 import { allowedUrl, CrawlError } from './http'
 import type { Crawler, Page } from './http'
 import { field, htmlContent, isInternship, jsonRecord, links, matchesTitle, words } from './verify'
@@ -20,10 +21,13 @@ function job(
   workplace = '',
   team = '',
 ) {
-  const category = classifyEmployment(title, employment)
+  const stated = classifyEmployment(title, employment)
   const field = classifyField(title, team)
+  // An unlabelled job is kept only when the AI review can confirm its employment type from the listing text.
+  const category = stated ?? (llmConfig() ? 'full-time' : null)
   if (!category || !field || !location) return null
   return {
+    needsEmployment: !stated,
     key,
     title,
     organization,

@@ -120,6 +120,8 @@ export function evidenceLabel(kind: Evidence['kind'], hasDeadline: boolean) {
   }
 }
 
+export type Review = { model: string; checkedAt: string; notes: string[] }
+
 export type Opportunity = {
   id: string
   category: Category
@@ -137,6 +139,7 @@ export type Opportunity = {
   listingUrl: string
   applicationUrl: string
   evidence: Evidence[]
+  review: Review | null
 }
 
 export type Catalog = { items: Opportunity[]; sourceCount: number; lastRun: string | null; available: boolean }

@@ -2,6 +2,7 @@ import pg from 'pg'
 import type { PoolClient } from 'pg'
 import type { Catalog, Opportunity, VerificationOverview } from '../opportunity'
 import { crawlIntervalMinutes } from './crawl-config'
+import type { LlmCache } from './llm'
 
 let pool: pg.Pool | undefined
 
@@ -42,7 +43,7 @@ export async function readCatalog(): Promise<Catalog> {
         'id', id, 'category', category, 'subtype', subtype, 'title', title, 'organization', organization,
         'location', location, 'region', region, 'featured', featured, 'field', field, 'workMode', work_mode, 'description', description,
         'deadline', deadline, 'verifiedAt', verified_at, 'listingUrl', listing_url,
-        'applicationUrl', application_url, 'evidence', evidence
+        'applicationUrl', application_url, 'evidence', evidence, 'review', review
       ) ORDER BY verified_at DESC, title) FROM active), '[]'::jsonb) AS items,
       (SELECT count(DISTINCT source_key)::int FROM active) AS "sourceCount",
       (SELECT max(finished_at)::text FROM verification_runs WHERE sources_ok > 0) AS "lastRun"
@@ -81,8 +82,8 @@ export async function replaceSource(client: PoolClient, sourceKey: string, items
       await client.query(
         `
         INSERT INTO opportunities (id, source_key, category, subtype, title, organization, location,
-          region, featured, description, deadline, verified_at, listing_url, application_url, evidence, field, work_mode)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17)
+          region, featured, description, deadline, verified_at, listing_url, application_url, evidence, field, work_mode, review)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17, $18::jsonb)
         ON CONFLICT DO NOTHING
       `,
         [
@@ -103,6 +104,7 @@ export async function replaceSource(client: PoolClient, sourceKey: string, items
           JSON.stringify(item.evidence),
           item.field,
           item.workMode,
+          item.review && JSON.stringify(item.review),
         ],
       )
     }
@@ -111,4 +113,25 @@ export async function replaceSource(client: PoolClient, sourceKey: string, items
     await client.query('ROLLBACK')
     throw error
   }
+}
+
+export const llmCache: LlmCache = {
+  async get(key) {
+    const result = await database().query<{ value: unknown }>(
+      "SELECT value FROM llm_cache WHERE key = $1 AND created_at > now() - interval '30 days'",
+      [key],
+    )
+    return result.rows[0]?.value
+  },
+  async set(key, value) {
+    await database().query(
+      `INSERT INTO llm_cache (key, value) VALUES ($1, $2::jsonb)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, created_at = now()`,
+      [key, JSON.stringify(value)],
+    )
+  },
+}
+
+export async function pruneLlmCache() {
+  await database().query("DELETE FROM llm_cache WHERE created_at < now() - interval '30 days'")
 }

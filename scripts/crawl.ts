@@ -1,11 +1,12 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { crawlIntervalMinutes } from '../src/server/crawl-config'
-import { closeDatabase, database, replaceSource } from '../src/server/db'
+import { closeDatabase, database, llmCache, pruneLlmCache, replaceSource } from '../src/server/db'
 import { feedSources } from '../src/server/feeds'
 import { createCrawler, CrawlError } from '../src/server/http'
 import { jobSources } from '../src/server/jobs'
 import { programSources } from '../src/server/programs'
-import { verify } from '../src/server/verify'
+import { review } from '../src/server/review'
+import { verifyCandidate } from '../src/server/verify'
 import type { Opportunity } from '../src/opportunity'
 
 const sources = [...jobSources, ...feedSources, ...programSources]
@@ -38,7 +39,10 @@ async function crawl() {
               await Promise.all(
                 candidates.slice(index, index + 6).map(async (candidate) => {
                   try {
-                    verified.push(await verify(candidate, crawler))
+                    const { opportunity, text } = await verifyCandidate(candidate, crawler)
+                    verified.push(
+                      await review(opportunity, text, { needsEmployment: candidate.needsEmployment, cache: llmCache }),
+                    )
                   } catch (error) {
                     const reason = error instanceof CrawlError ? error.reason : 'response could not be processed'
                     rejected[reason] = (rejected[reason] ?? 0) + 1
@@ -79,6 +83,7 @@ async function crawl() {
         console.log(JSON.stringify(result))
       }
     }
+    await pruneLlmCache()
     await client.query('INSERT INTO verification_runs (sources_ok, summary) VALUES ($1, $2::jsonb)', [
       summary.filter((item) => item.status === 'ok').length,
       JSON.stringify(summary),

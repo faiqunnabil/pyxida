@@ -1,21 +1,27 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { crawlIntervalMinutes } from '../src/server/crawl-config'
+import { officialPages, officialPageSource } from '../src/server/ai-pages'
 import { closeDatabase, database, llmCache, pruneLlmCache, replaceSource } from '../src/server/db'
 import { feedSources } from '../src/server/feeds'
 import { createCrawler, CrawlError } from '../src/server/http'
 import { jobSources } from '../src/server/jobs'
+import { llmConfig } from '../src/server/llm'
 import { programSources } from '../src/server/programs'
 import { review } from '../src/server/review'
 import { verifyCandidate } from '../src/server/verify'
 import type { Opportunity } from '../src/opportunity'
 
-const sources = [...jobSources, ...feedSources, ...programSources]
+const staticSources = [...jobSources, ...feedSources, ...programSources]
 const watch = process.argv.includes('--watch')
 const interval = crawlIntervalMinutes()
 const shutdown = new AbortController()
 const stop = () => shutdown.abort()
 process.once('SIGINT', stop)
 process.once('SIGTERM', stop)
+
+function aiSources() {
+  return llmConfig() ? officialPages.map((page) => officialPageSource(page, { cache: llmCache })) : []
+}
 
 async function crawl() {
   const client = await database().connect()
@@ -27,6 +33,7 @@ async function crawl() {
     }
 
     const crawler = createCrawler()
+    const sources = [...staticSources, ...aiSources()]
     const summary = []
     for (let start = 0; start < sources.length && !shutdown.signal.aborted; start += 4) {
       const scans = await Promise.all(

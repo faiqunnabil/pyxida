@@ -5,7 +5,7 @@ import type { LookupFunction } from 'node:net'
 import robotsParser from 'robots-parser'
 import { Agent, fetch as undiciFetch } from 'undici'
 
-export type UrlRule = { host: string; path: RegExp }
+export type UrlRule = { host: string; path: RegExp; subdomains?: boolean }
 export type Page = { url: URL; body: string }
 
 const bot = 'PyxidaBot'
@@ -83,7 +83,14 @@ function safeUrl(input: string, base?: URL) {
 
 export function allowedUrl(input: string, rules: UrlRule[], base?: URL): URL | undefined {
   const url = safeUrl(input, base)
-  if (url && rules.some(({ host, path }) => url.hostname === host && path.test(url.pathname))) return url
+  if (
+    url &&
+    rules.some(
+      ({ host, path, subdomains }) =>
+        (url.hostname === host || (subdomains && url.hostname.endsWith(`.${host}`))) && path.test(url.pathname),
+    )
+  )
+    return url
 }
 
 export class CrawlError extends Error {
@@ -187,7 +194,10 @@ export function createCrawler(fetcher: Fetcher = publicFetch) {
 
   return {
     get(input: string, rules: UrlRule[]) {
-      const key = JSON.stringify([input, rules.map((rule) => [rule.host, rule.path.source, rule.path.flags])])
+      const key = JSON.stringify([
+        input,
+        rules.map((rule) => [rule.host, rule.path.source, rule.path.flags, rule.subdomains]),
+      ])
       const cached = pages.get(key)
       if (cached) return cached
       const pending = page(input, rules)

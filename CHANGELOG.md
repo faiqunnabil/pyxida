@@ -7,6 +7,7 @@ All notable changes to this project will be documented here. The format follows 
 ### Added
 
 - A job-board registry of 1,289 public Greenhouse, Lever, Ashby, and Kalibrr company boards, built by a Scrapling spider in `registry/`, with Indonesian employers crawled first.
+- A Compose `registry` service that rebuilds the board registry every `REGISTRY_INTERVAL_DAYS` days into a shared volume the worker reads on each crawl.
 - RSS feeds and iCalendar deadline feeds for the whole catalogue or one category, and an "Add deadline to calendar" button on each listing.
 - A "New" badge for listings first seen in the last 48 hours, a "Newest first" sort, and a deadline filter for the next 7 or 30 days.
 - Job descriptions taken from the listing's own role sentences when the source gives none.

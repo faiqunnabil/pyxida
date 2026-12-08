@@ -3,7 +3,7 @@ import { load } from 'cheerio'
 import { evidenceLabel, isJobCategory } from '../opportunity'
 import type { Category, Field, Opportunity, Region, WorkMode } from '../opportunity'
 import { allowedUrl, CrawlError } from './http'
-import { normalized, words } from './text'
+import { excerpt, normalized, words } from './text'
 import type { Crawler, Page, UrlRule } from './http'
 
 export type Proof = {
@@ -144,7 +144,7 @@ export async function verifyCandidate(
     featured: candidate.featured,
     field: candidate.field,
     workMode: candidate.workMode,
-    description: candidate.description,
+    description: candidate.description || excerpt(proof.text),
     deadline: proof.deadline,
     verifiedAt: now.toISOString(),
     listingUrl: listing.url.href,

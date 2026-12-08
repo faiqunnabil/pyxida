@@ -4,6 +4,7 @@ import { allowedUrl, createCrawler, isPublicAddress } from '../src/server/http'
 import { classifyEmployment, classifyField, classifyWorkMode } from '../src/server/classification'
 import type { Crawler, Page } from '../src/server/http'
 import { deadlineFrom } from '../src/server/programs'
+import { excerpt } from '../src/server/text'
 import { verify } from '../src/server/verify'
 import type { Candidate } from '../src/server/verify'
 
@@ -26,7 +27,7 @@ const candidate: Candidate = {
   applicationRules: [{ host: 'jobs.example.org', path: /^\/apply\/1$/ }],
   inspect: () => ({
     title,
-    text: 'A verified opening for current students. Apply using the recruitment portal. Work includes software delivery and mentoring.',
+    text: 'A verified opening for current students. Apply using the recruitment portal. You will work on software delivery and mentoring.',
     application: 'https://jobs.example.org/apply/1',
     deadline: '2027-01-05T16:59:59.000Z',
     status: 'dated-call',
@@ -52,6 +53,18 @@ test('exposes evidence only after all verification checks pass', async () => {
   assert.equal(result.verifiedAt, date.toISOString())
   assert.equal(result.field, 'software')
   assert.equal(result.workMode, 'hybrid')
+  assert.equal(result.description, 'You will work on software delivery and mentoring.')
+})
+
+test('summarizes a listing from its own sentences, starting at the role description', () => {
+  const text =
+    'Acme builds payment rails for Southeast Asia. Visit https://acme.example/jobs for more roles. ABOUT THE ROLE In this role you will design APIs for merchant onboarding. You will work with a team of five engineers in Jakarta. Benefits include health insurance and a learning budget for every employee.'
+  assert.equal(
+    excerpt(text, 120),
+    'In this role you will design APIs for merchant onboarding. You will work with a team of five engineers in Jakarta.',
+  )
+  assert.equal(excerpt('Short. Lines only. No detail here.'), '')
+  assert.equal(excerpt('Acme was founded in 2010 and serves banks across the region with care.'), '')
 })
 
 test('rejects closed application form, expired deadlines, and title mismatches', async () => {

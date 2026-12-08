@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import registry from '../src/server/boards.json' with { type: 'json' }
-import { jobSources, registryCap, registrySources } from '../src/server/jobs'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { jobSources, loadRegistry, registryCap, registrySources } from '../src/server/jobs'
 import type { Crawler } from '../src/server/http'
 
 test('registry boards become uniquely keyed sources and skip invalid or curated entries', () => {
@@ -18,7 +21,7 @@ test('registry boards become uniquely keyed sources and skip invalid or curated 
   )
   assert.deepEqual(
     sources.map((source) => source.key),
-    ['greenhouse-acme', 'lever-NinjaVan'],
+    ['lever-NinjaVan', 'greenhouse-acme'],
   )
 })
 
@@ -66,9 +69,32 @@ test('Kalibrr company sources keep only rows from that employer', async () => {
 })
 
 test('the committed registry is valid, large and free of duplicate sources', () => {
-  const keys = jobSources.map((source) => source.key.toLowerCase())
+  const keys = jobSources().map((source) => source.key.toLowerCase())
   assert.equal(new Set(keys).size, keys.length)
   assert.ok(registry.length >= 1000, `registry has ${registry.length} boards`)
   assert.ok(registry.filter((board) => board.indonesia).length >= 25)
   assert.equal(registrySources(registry, new Set()).length, registry.length)
+})
+
+test('the worker prefers the registry the spider service wrote and falls back to the bundled one', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'pyxida-registry-'))
+  try {
+    const path = join(folder, 'boards.json')
+    assert.equal(await loadRegistry(path), registry)
+    await writeFile(path, '[]')
+    assert.equal(await loadRegistry(path), registry)
+    const fresh = [{ ats: 'ashby', board: 'acme', company: 'Acme', indonesia: false }]
+    await writeFile(path, JSON.stringify(fresh))
+    assert.deepEqual(await loadRegistry(path), fresh)
+    await writeFile(path, '{not json')
+    const logged = console.error
+    console.error = () => undefined
+    try {
+      assert.equal(await loadRegistry(path), registry)
+    } finally {
+      console.error = logged
+    }
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
 })

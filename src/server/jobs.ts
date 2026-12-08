@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { load } from 'cheerio'
 import { z } from 'zod'
 import { jobLabels } from '../opportunity'
@@ -340,11 +341,15 @@ const adapters = { greenhouse, lever, ashby }
 export const registryCap = 5
 
 export function registrySources(boards: unknown[], skip: Set<string>): Source[] {
+  // Sorting by board name mixes the ATS hosts, so consecutive sources wait on different per-host queues.
+  const valid = boards
+    .flatMap((entry) => {
+      const parsed = registryBoard.safeParse(entry)
+      return parsed.success ? [parsed.data] : []
+    })
+    .sort((a, b) => Number(b.indonesia) - Number(a.indonesia) || a.board.localeCompare(b.board))
   const sources = new Map<string, Source>()
-  for (const entry of boards) {
-    const parsed = registryBoard.safeParse(entry)
-    if (!parsed.success) continue
-    const { ats, board, company } = parsed.data
+  for (const { ats, board, company } of valid) {
     const source =
       ats === 'kalibrr'
         ? kalibrrCompany(board, registryCap)
@@ -358,11 +363,18 @@ export function registrySources(boards: unknown[], skip: Set<string>): Source[] 
   return [...sources.values()]
 }
 
-// Sorting by board name mixes the ATS hosts, so consecutive sources wait on different per-host queues.
-const indonesianFirst = [...registry].sort(
-  (a, b) => Number(b.indonesia) - Number(a.indonesia) || a.board.localeCompare(b.board),
-)
-export const jobSources = [
-  ...curatedSources,
-  ...registrySources(indonesianFirst, new Set(curatedSources.map((source) => source.key.toLowerCase()))),
-]
+/** The registry the spider service last wrote to BOARD_REGISTRY_PATH, or the bundled one until it has. */
+export async function loadRegistry(path = process.env.BOARD_REGISTRY_PATH): Promise<unknown[]> {
+  if (!path) return registry
+  try {
+    const rows: unknown = JSON.parse(await readFile(path, 'utf8'))
+    if (Array.isArray(rows) && rows.length) return rows
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+      console.error('Board registry unreadable, using the bundled one:', error instanceof Error ? error.message : error)
+  }
+  return registry
+}
+
+const curatedKeys = new Set(curatedSources.map((source) => source.key.toLowerCase()))
+export const jobSources = (boards: unknown[] = registry) => [...curatedSources, ...registrySources(boards, curatedKeys)]

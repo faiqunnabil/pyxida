@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SectionRouteImport } from './routes/$section'
 import { Route as AssistantRouteImport } from './routes/assistant'
+import { Route as CalendarDoticsRouteImport } from './routes/calendar[.]ics'
+import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
 import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as VerifikasiRouteImport } from './routes/verifikasi'
 import { Route as OpportunityIdRouteImport } from './routes/opportunity.$id'
@@ -30,6 +32,16 @@ const SectionRoute = SectionRouteImport.update({
 const AssistantRoute = AssistantRouteImport.update({
   id: '/assistant',
   path: '/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarDoticsRoute = CalendarDoticsRouteImport.update({
+  id: '/calendar.ics',
+  path: '/calendar.ics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedDotxmlRoute = FeedDotxmlRouteImport.update({
+  id: '/feed.xml',
+  path: '/feed.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerificationRoute = VerificationRouteImport.update({
@@ -57,6 +69,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$section': typeof SectionRoute
   '/assistant': typeof AssistantRoute
+  '/calendar.ics': typeof CalendarDoticsRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
   '/opportunity/$id': typeof OpportunityIdRoute
@@ -66,6 +80,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$section': typeof SectionRoute
   '/assistant': typeof AssistantRoute
+  '/calendar.ics': typeof CalendarDoticsRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
   '/opportunity/$id': typeof OpportunityIdRoute
@@ -76,6 +92,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$section': typeof SectionRoute
   '/assistant': typeof AssistantRoute
+  '/calendar.ics': typeof CalendarDoticsRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
   '/opportunity/$id': typeof OpportunityIdRoute
@@ -87,6 +105,8 @@ export interface FileRouteTypes {
     | '/'
     | '/$section'
     | '/assistant'
+    | '/calendar.ics'
+    | '/feed.xml'
     | '/verification'
     | '/verifikasi'
     | '/opportunity/$id'
@@ -96,6 +116,8 @@ export interface FileRouteTypes {
     | '/'
     | '/$section'
     | '/assistant'
+    | '/calendar.ics'
+    | '/feed.xml'
     | '/verification'
     | '/verifikasi'
     | '/opportunity/$id'
@@ -105,6 +127,8 @@ export interface FileRouteTypes {
     | '/'
     | '/$section'
     | '/assistant'
+    | '/calendar.ics'
+    | '/feed.xml'
     | '/verification'
     | '/verifikasi'
     | '/opportunity/$id'
@@ -115,6 +139,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SectionRoute: typeof SectionRoute
   AssistantRoute: typeof AssistantRoute
+  CalendarDoticsRoute: typeof CalendarDoticsRoute
+  FeedDotxmlRoute: typeof FeedDotxmlRoute
   VerificationRoute: typeof VerificationRoute
   VerifikasiRoute: typeof VerifikasiRoute
   OpportunityIdRoute: typeof OpportunityIdRoute
@@ -142,6 +168,20 @@ declare module '@tanstack/react-router' {
       path: '/assistant'
       fullPath: '/assistant'
       preLoaderRoute: typeof AssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar.ics': {
+      id: '/calendar.ics'
+      path: '/calendar.ics'
+      fullPath: '/calendar.ics'
+      preLoaderRoute: typeof CalendarDoticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feed.xml': {
+      id: '/feed.xml'
+      path: '/feed.xml'
+      fullPath: '/feed.xml'
+      preLoaderRoute: typeof FeedDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verification': {
@@ -179,6 +219,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SectionRoute: SectionRoute,
   AssistantRoute: AssistantRoute,
+  CalendarDoticsRoute: CalendarDoticsRoute,
+  FeedDotxmlRoute: FeedDotxmlRoute,
   VerificationRoute: VerificationRoute,
   VerifikasiRoute: VerifikasiRoute,
   OpportunityIdRoute: OpportunityIdRoute,

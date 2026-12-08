@@ -74,6 +74,12 @@ function OpportunityDetail() {
                 View official listing<span className="sr-only"> in a new tab</span>
               </a>
             )}
+            {item.deadline && (
+              <a className="button button-outline" href={`/calendar.ics?id=${item.id}`} download>
+                <CalendarDays size={17} aria-hidden="true" />
+                Add deadline to calendar
+              </a>
+            )}
           </div>
         </article>
         <aside className="evidence">

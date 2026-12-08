@@ -19,6 +19,7 @@ export const Route = createRootRoute({
     links: [
       { rel: 'stylesheet', href: sheet },
       { rel: 'icon', type: 'image/svg+xml', href: '/pyxida.svg' },
+      { rel: 'alternate', type: 'application/rss+xml', title: 'Pyxida new listings', href: '/feed.xml' },
     ],
   }),
   component: Root,

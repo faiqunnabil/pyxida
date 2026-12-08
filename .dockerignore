@@ -1,0 +1,9 @@
+.git
+.env
+.local
+.nitro
+.output
+.tanstack
+dist
+node_modules
+*.log

@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { allowedUrl } from '../src/server/http'
+import { classifyEmployment, classifyField, classifyWorkMode } from '../src/server/classification'
+import type { Crawler, Page } from '../src/server/http'
+import { deadlineFrom } from '../src/server/programs'
+import { verify } from '../src/server/verify'
+import type { Candidate } from '../src/server/verify'
+
+const title = 'Software Engineering Internship'
+const candidate: Candidate = {
+  key: 'example:1',
+  title,
+  organization: 'Example University',
+  category: 'internship',
+  subtype: 'Internship',
+  location: 'Jakarta, Indonesia',
+  region: 'indonesia',
+  featured: false,
+  description: '',
+  field: 'software',
+  workMode: 'hybrid',
+  discoveryUrl: 'https://jobs.example.org/openings',
+  listingUrl: 'https://jobs.example.org/detail/1',
+  listingRules: [{ host: 'jobs.example.org', path: /^\/detail\/1$/ }],
+  applicationRules: [{ host: 'jobs.example.org', path: /^\/apply\/1$/ }],
+  inspect: () => ({
+    title,
+    text: 'A verified opening for current students. Apply using the recruitment portal. Work includes software delivery and mentoring.',
+    application: 'https://jobs.example.org/apply/1',
+    deadline: '2027-01-05T16:59:59.000Z',
+    status: 'dated-call',
+  }),
+}
+const date = new Date('2026-12-07T00:00:00Z')
+
+function crawler(
+  application: Page = {
+    url: new URL('https://jobs.example.org/apply/1'),
+    body: `<main><h1>${title}</h1><p>Enter information to apply.</p></main>`,
+  },
+): Crawler {
+  return {
+    get: async (url) => (url.includes('/apply/') ? application : { url: new URL(url), body: '<h1>Official role</h1>' }),
+  }
+}
+
+test('exposes evidence only after all verification checks pass', async () => {
+  const result = await verify(candidate, crawler(), date)
+  assert.equal(result.evidence.length, 4)
+  assert.equal(result.applicationUrl, 'https://jobs.example.org/apply/1')
+  assert.equal(result.verifiedAt, date.toISOString())
+  assert.equal(result.field, 'software')
+  assert.equal(result.workMode, 'hybrid')
+})
+
+test('rejects closed application form, expired deadlines, and title mismatches', async () => {
+  await assert.rejects(
+    verify(
+      candidate,
+      crawler({
+        url: new URL('https://jobs.example.org/apply/1'),
+        body: `<main>${title}: No longer accepting responses</main>`,
+      }),
+      date,
+    ),
+    /closed/,
+  )
+  await assert.rejects(verify(candidate, crawler(), new Date('2027-01-06')), /deadline/)
+  await assert.rejects(verify({ ...candidate, title: 'Design Internship' }, crawler(), date), /identity/)
+})
+
+test('rejects lookalike domains, path escapes and third-party application links', async () => {
+  const rules = candidate.applicationRules
+  assert.equal(allowedUrl('https://jobs.example.org.attacker.test/apply/1', rules), undefined)
+  assert.equal(allowedUrl('https://jobs.example.org@attacker.test/apply/1', rules), undefined)
+  assert.equal(allowedUrl('https://jobs.example.org/apply%2f1', rules), undefined)
+  await assert.rejects(
+    verify(
+      {
+        ...candidate,
+        inspect: async (page, worker) => ({
+          ...(await candidate.inspect(page, worker)),
+          application: 'https://unrelated.test/apply/1',
+        }),
+      },
+      crawler(),
+      date,
+    ),
+    /application path/,
+  )
+})
+
+test('retains the organizer time zone and rejects rollover calendar dates', () => {
+  assert.equal(deadlineFrom('27 Decmeber 2026', '+07:00'), '2026-12-27T16:59:59.000Z')
+  assert.equal(deadlineFrom('21/01/2027', '+01:00', '23:59:00'), '2027-01-21T22:59:00.000Z')
+  assert.throws(() => deadlineFrom('31 February 2027', '+07:00'), /invalid calendar date/)
+})
+
+test('requires a supported field for jobs and conferences while allowing general exchanges', async () => {
+  await assert.rejects(verify({ ...candidate, field: null }, crawler(), date), /outside the supported fields/)
+  await assert.rejects(
+    verify({ ...candidate, category: 'conference', field: null }, crawler(), date),
+    /outside the supported fields/,
+  )
+  const exchange = await verify({ ...candidate, category: 'exchange', field: null, workMode: null }, crawler(), date)
+  assert.equal(exchange.field, null)
+})
+
+test('groups software roles and rejects AI, UX, unrelated, and 3D roles', () => {
+  assert.equal(classifyField('Backend Engineering Intern'), 'software')
+  assert.equal(classifyField('Frontend Developer'), 'software')
+  assert.equal(classifyField('Senior Full-stack Engineer'), 'software')
+  assert.equal(classifyField('Kubernetes Platform Engineer'), 'cloud-infrastructure')
+  assert.equal(classifyField('Network Engineer'), 'networking')
+  assert.equal(classifyField('Embedded Software Engineer'), 'iot')
+  assert.equal(classifyField('Junior 2D Artist'), '2d-art')
+  assert.equal(classifyField('Software Engineer, AI Platform'), null)
+  assert.equal(classifyField('Frontend Developer', 'UX Design'), null)
+  assert.equal(classifyField('Marketing Intern'), null)
+  assert.equal(classifyField('3D Character Artist'), null)
+})
+
+test('normalizes explicit employment types and prioritizes contracts over generic full-time hours', () => {
+  assert.equal(classifyEmployment('Software Engineer', 'FullTime'), 'full-time')
+  assert.equal(classifyEmployment('Software Engineer (Fixed-term)', 'FullTime'), 'contract')
+  assert.equal(classifyEmployment('2D Artist', 'Contract'), 'contract')
+  assert.equal(classifyEmployment('Network Engineer', 'Full-time: Experienced'), 'full-time')
+  assert.equal(classifyEmployment('Cloud Engineering Intern', 'Temporary'), 'internship')
+  assert.equal(classifyEmployment('Software Engineer', 'PartTime'), null)
+  assert.equal(classifyEmployment('Software Engineer'), null)
+})
+
+test('requires workplace evidence instead of interpreting a city as on-site', () => {
+  assert.equal(classifyWorkMode('', 'Jakarta, Indonesia', 'Software Engineer'), null)
+  assert.equal(classifyWorkMode('OnSite', 'Jakarta, Indonesia', 'Software Engineer'), 'onsite')
+  assert.equal(classifyWorkMode('Remote', 'Asia Pacific', 'Software Engineer'), 'remote')
+  assert.equal(classifyWorkMode('Hybrid', 'New York', 'Software Engineer'), 'hybrid')
+  assert.equal(classifyWorkMode('', 'Remote, Europe', 'Software Engineer'), 'remote')
+  assert.equal(classifyWorkMode('', 'Remote or Hybrid', 'Software Engineer'), null)
+  assert.equal(classifyWorkMode('', 'London (not remote)', 'Software Engineer'), null)
+})
+
+test('publishes scholarships, fellowships, and workshops under separate categories', async () => {
+  const categories = ['scholarship', 'fellowship', 'workshop'] as const
+  const listings = await Promise.all(
+    categories.map((category) =>
+      verify(
+        { ...candidate, category, key: `${candidate.key}:${category}`, field: null, workMode: null },
+        crawler(),
+        date,
+      ),
+    ),
+  )
+  assert.deepEqual(
+    listings.map((listing) => listing.category),
+    categories,
+  )
+  assert.equal(new Set(listings.map((listing) => listing.id)).size, categories.length)
+})

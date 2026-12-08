@@ -77,6 +77,9 @@ test('fills an unlabelled job only from phrases quoted verbatim in the listing',
 
   const mismatched = fakeOpenRouter(verdict({ workModeQuote: 'from Jakarta', workMode: 'onsite' }))
   assert.equal((await review(job, listing, { fetcher: mismatched.fetcher })).workMode, null)
+
+  const chatty = fakeOpenRouter(verdict({ summary: 'I have the listing. What would you like to know?' }))
+  assert.equal((await review(job, listing, { fetcher: chatty.fetcher })).description, job.description)
 })
 
 test('drops a listing only when the model quotes proof of closure or fraud', async () => {

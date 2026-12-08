@@ -152,6 +152,7 @@ export type Catalog = { items: Opportunity[]; sourceCount: number; lastRun: stri
 export type VerificationOverview = {
   intervalMinutes: number
   lastRun: { finishedAt: string; checked: number; responded: number; discovered: number; verified: number } | null
+  quietSources: { source: string; runs: number; reason: string | null }[]
 }
 
 export function isJobCategory(category: Category) {

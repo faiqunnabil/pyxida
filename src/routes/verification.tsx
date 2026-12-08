@@ -9,7 +9,7 @@ export const Route = createFileRoute('/verification')({
 })
 
 function Method() {
-  const { intervalMinutes, lastRun } = Route.useLoaderData()
+  const { intervalMinutes, lastRun, quietSources } = Route.useLoaderData()
   const interval =
     intervalMinutes === 60
       ? '1 hour'
@@ -51,6 +51,21 @@ function Method() {
               <dd>{lastRun.verified}</dd>
             </div>
           </dl>
+          {quietSources.length > 0 && (
+            <details className="quiet-sources">
+              <summary>
+                {quietSources.length} {quietSources.length === 1 ? 'source has' : 'sources have'} passed no listings in
+                recent crawls
+              </summary>
+              <ul>
+                {quietSources.map((item) => (
+                  <li key={item.source}>
+                    <code>{item.source}</code> · {item.runs} crawls · {item.reason ?? 'no open listings found'}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </section>
       )}
       <dl className="method-list">

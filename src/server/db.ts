@@ -56,8 +56,10 @@ export async function readCatalog(): Promise<Catalog> {
   }
 }
 
+const quietRuns = 5
+
 export async function readVerificationOverview(): Promise<VerificationOverview> {
-  const overview: VerificationOverview = { intervalMinutes: crawlIntervalMinutes(), lastRun: null }
+  const overview: VerificationOverview = { intervalMinutes: crawlIntervalMinutes(), lastRun: null, quietSources: [] }
   if (!hasDatabaseConfig()) return overview
   try {
     const result = await database().query<NonNullable<VerificationOverview['lastRun']>>(`
@@ -69,6 +71,22 @@ export async function readVerificationOverview(): Promise<VerificationOverview> 
       FROM verification_runs ORDER BY finished_at DESC, id DESC LIMIT 1
     `)
     overview.lastRun = result.rows[0] ?? null
+    const quiet = await database().query<VerificationOverview['quietSources'][number]>(`
+      WITH recent AS (SELECT id, summary FROM verification_runs ORDER BY id DESC LIMIT ${quietRuns}),
+      checks AS (
+        SELECT recent.id, source ->> 'source' AS source, (source ->> 'verified')::int AS verified,
+          coalesce(source ->> 'error', (
+            SELECT reason.key FROM jsonb_each_text(coalesce(source -> 'rejected', '{}'::jsonb)) AS reason
+            ORDER BY reason.value::int DESC LIMIT 1
+          )) AS reason
+        FROM recent, jsonb_array_elements(recent.summary) AS source
+      )
+      SELECT source, count(*)::int AS runs, (array_agg(reason ORDER BY id DESC))[1] AS reason
+      FROM checks GROUP BY source
+      HAVING max(verified) = 0 AND count(*) >= 3 AND max(id) = (SELECT max(id) FROM recent)
+      ORDER BY source
+    `)
+    overview.quietSources = quiet.rows
   } catch (error) {
     console.error('PostgreSQL verification status:', error instanceof Error ? error.message : error)
   }

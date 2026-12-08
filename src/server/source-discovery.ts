@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { Category } from '../opportunity'
-import { officialPages, siteOf } from './ai-pages'
+import { officialPages, siteOf, sourceKey } from './ai-pages'
 import { allowedUrl } from './http'
 import type { Crawler } from './http'
 import { structured } from './llm'
@@ -45,7 +45,29 @@ const found = z.object({
     .max(5),
 })
 
-const institutional = /\.(?:(?:ac|go|sch|mil)\.id|edu|gov|int|(?:edu|gov|ac|go)\.[a-z]{2})$/
+// Registries on this list only issue names to verified institutions; anything else waits for manual approval.
+const restrictedSuffixes = [
+  'ac.id',
+  'go.id',
+  'sch.id',
+  'mil.id',
+  'edu',
+  'gov',
+  'int',
+  'ac.uk',
+  'gov.uk',
+  'edu.au',
+  'gov.au',
+  'ac.jp',
+  'go.jp',
+  'edu.sg',
+  'gov.sg',
+  'ac.kr',
+  'go.kr',
+  'europa.eu',
+]
+const institutional = (hostname: string) =>
+  restrictedSuffixes.some((suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`))
 
 export type Suggestion = {
   url: string
@@ -61,7 +83,7 @@ export async function discoverSources(
   options: { cache?: LlmCache; fetcher?: LlmFetch; year?: number } = {},
 ) {
   const year = options.year ?? new Date().getUTCFullYear()
-  const seen = new Set([...known, ...officialPages.map((page) => page.url)])
+  const seen = new Set([...known, ...officialPages.map((page) => page.url)].map(sourceKey))
   const suggestions: Suggestion[] = []
   for (const search of searches) {
     const result = await structured({
@@ -82,18 +104,23 @@ export async function discoverSources(
     for (const source of result.sources) {
       const host = URL.parse(source.url)?.hostname ?? ''
       const url = allowedUrl(source.url, [{ host, path: /^\/.*$/ }])
-      if (!url || seen.has(url.href) || !source.organization.trim()) continue
-      seen.add(url.href)
+      if (!url || !source.organization.trim()) continue
+      url.search = ''
+      if (seen.has(sourceKey(url.href))) continue
+      seen.add(sourceKey(url.href))
       const page = await crawler
         .get(url.href, [{ host: siteOf(url.hostname), path: /^\/.*$/, subdomains: true }])
         .catch(() => undefined)
       if (!page || htmlContent(page).text.length < 200) continue
+      page.url.search = ''
+      if (page.url.href !== url.href && seen.has(sourceKey(page.url.href))) continue
+      seen.add(sourceKey(page.url.href))
       suggestions.push({
         url: page.url.href,
         category: search.category,
         organization: source.organization.trim().slice(0, 120),
         reason: source.reason.trim().slice(0, 300),
-        status: institutional.test(page.url.hostname) ? 'active' : 'pending',
+        status: institutional(page.url.hostname) ? 'active' : 'pending',
       })
     }
   }

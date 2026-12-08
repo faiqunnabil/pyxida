@@ -117,4 +117,6 @@ test('groups subdomains under the organizer’s registrable domain', () => {
   assert.equal(siteOf('oia.ugm.ac.id'), 'ugm.ac.id')
   assert.equal(siteOf('www.mext.go.jp'), 'mext.go.jp')
   assert.equal(siteOf('events.linuxfoundation.org'), 'linuxfoundation.org')
+  assert.equal(siteOf('someone.github.io'), 'someone.github.io')
+  assert.equal(siteOf('www.example.co.uk'), 'example.co.uk')
 })

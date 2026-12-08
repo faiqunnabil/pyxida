@@ -1,4 +1,5 @@
 import { load } from 'cheerio'
+import { getDomain } from 'tldts'
 import { z } from 'zod'
 import { categories } from '../opportunity'
 import type { Category, Field, Region } from '../opportunity'
@@ -110,11 +111,13 @@ export const officialPages: OfficialPage[] = [
   },
 ]
 
-const secondLevel =
-  /\.(?:(?:ac|go|or|co|sch|web|my|net|mil)\.id|(?:ac|co|gov|org|go)\.(?:uk|jp|kr|nz|za|th)|(?:edu|gov|com|org)\.(?:au|sg|my|tr|ph|cn))$/
 export function siteOf(hostname: string) {
-  const labels = hostname.replace(/^www\./, '').split('.')
-  return labels.slice(secondLevel.test(hostname) ? -3 : -2).join('.')
+  return getDomain(hostname, { allowPrivateDomains: true }) ?? hostname
+}
+
+export function sourceKey(url: string) {
+  const parsed = new URL(url)
+  return `ai:${parsed.hostname}${parsed.pathname.replace(/\/$/, '')}`
 }
 
 const regionOf = (location: string): Region => (/\bindonesia\b/i.test(location) ? 'indonesia' : 'international')
@@ -170,9 +173,8 @@ export function officialPageSource(
   config: OfficialPage,
   options: { cache?: LlmCache; fetcher?: LlmFetch } = {},
 ): Source {
-  const indexUrl = new URL(config.url)
   return {
-    key: `ai:${indexUrl.hostname}${indexUrl.pathname.replace(/\/$/, '')}`,
+    key: sourceKey(config.url),
     async discover(crawler) {
       const rules = siteRules(config.url)
       const index = await crawler.get(config.url, rules)

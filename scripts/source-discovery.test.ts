@@ -40,23 +40,27 @@ afterEach(() => {
 const about =
   'The university funds tuition and living costs for outstanding undergraduate students from every province of Indonesia.'
 
-test('activates institutional discoveries, queues others, and drops unsafe or unreachable URLs', async () => {
+test('activates restricted institutional domains, queues others, and drops duplicates, unsafe, or unreachable URLs', async () => {
   const campus = 'https://beasiswa.example.ac.id/'
   const company = 'https://events.example.com/'
-  const { fetcher, requests } = fakeModel({
-    source_search: {
-      sources: [
-        { url: campus, organization: 'Example University', reason: 'Scholarships.' },
-        { url: company, organization: 'Example Events', reason: 'Workshops.' },
-        { url: 'https://10.0.0.1/', organization: 'Internal', reason: 'Private address.' },
-        { url: 'http://insecure.example.org/', organization: 'Insecure', reason: 'No TLS.' },
-        { url: 'https://offline.example.org/', organization: 'Offline', reason: 'Unreachable.' },
-      ],
-    },
-  })
+  const batches = [
+    [
+      { url: campus, organization: 'Example University', reason: 'Scholarships.' },
+      { url: company, organization: 'Example Events', reason: 'Workshops.' },
+      { url: 'https://10.0.0.1/', organization: 'Internal', reason: 'Private address.' },
+      { url: 'http://insecure.example.org/', organization: 'Insecure', reason: 'No TLS.' },
+      { url: 'https://offline.example.org/', organization: 'Offline', reason: 'Unreachable.' },
+    ],
+    [
+      { url: `${campus}?utm_source=search`, organization: 'Example University', reason: 'Duplicate.' },
+      { url: 'https://scholarships.example.edu.ng/', organization: 'Lookalike', reason: 'Open registry.' },
+    ],
+  ]
+  const { fetcher, requests } = fakeModel({ source_search: () => ({ sources: batches.shift() ?? [] }) })
   const crawler = fixtureCrawler({
     [campus]: `<main>${about} ${about}</main>`,
     [company]: `<main>${about} ${about}</main>`,
+    'https://scholarships.example.edu.ng/': `<main>${about} ${about}</main>`,
   })
   const found = await discoverSources(crawler, new Set(), { fetcher, year: 2026 })
   assert.deepEqual(
@@ -64,6 +68,7 @@ test('activates institutional discoveries, queues others, and drops unsafe or un
     [
       [campus, 'active'],
       [company, 'pending'],
+      ['https://scholarships.example.edu.ng/', 'pending'],
     ],
   )
   assert.deepEqual(requests[0].plugins, [{ id: 'web', max_results: 6 }])

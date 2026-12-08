@@ -1,6 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { crawlIntervalMinutes } from '../src/server/crawl-config'
-import { officialPages, officialPageSource } from '../src/server/ai-pages'
+import { officialPages, officialPageSource, sourceKey } from '../src/server/ai-pages'
 import {
   closeDatabase,
   database,
@@ -51,7 +51,8 @@ async function aiSources(crawler: Crawler) {
     organization: source.organization,
     categories: [source.category],
   }))
-  return [...officialPages, ...discovered].map((page) => officialPageSource(page, { cache: llmCache }))
+  const pages = new Map([...discovered, ...officialPages].map((page) => [sourceKey(page.url), page]))
+  return [...pages.values()].map((page) => officialPageSource(page, { cache: llmCache }))
 }
 
 async function crawl() {

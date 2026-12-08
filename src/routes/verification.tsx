@@ -112,11 +112,11 @@ function Method() {
             <a href="https://www.chevening.org/scholarships/">Chevening</a> and{' '}
             <a href="https://www.outreachy.org/apply/">Outreachy</a> and points to the deadline sentence and application
             link. Pyxida publishes the call only if that sentence appears word for word on the page, the date parses to
-            the same day, and the link is one the page itself offers. The model also reviews each verified listing for
-            closure notices or fee requests and can confirm an employment type the employer did not label, again only
-            from an exact quote. Once a week it searches the web for new official sources; only sites on restricted
-            institutional domains are crawled automatically. The <Link to="/assistant">assistant</Link> answers from the
-            current catalogue only.
+            the same day, and the link is one the page itself offers. The model also confirms an employment type the
+            employer did not label, again only from an exact quote, and with a paid model it reviews every listing for
+            closure notices or fee requests. Once a week it searches the web for new official sources; only sites on
+            restricted institutional domains are crawled automatically. The <Link to="/assistant">assistant</Link>{' '}
+            answers from the current catalogue only.
           </dd>
         </div>
         <div>

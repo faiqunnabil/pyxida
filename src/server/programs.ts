@@ -39,6 +39,14 @@ const indonesianMonths = [
 const indonesianDate = String.raw`\d{1,2} (?:${indonesianMonths.join('|')}) 20\d{2}`
 const datePattern = `(\\d{1,2}) (${months.join('|')}|Decmeber) (20\\d{2})`
 
+export function datesIn(text: string) {
+  const pattern = new RegExp(
+    String.raw`${englishDate}|${indonesianDate}|${englishMonthFirst}|\b\d{2}/\d{2}/20\d{2}\b`,
+    'gi',
+  )
+  return text.match(pattern) ?? []
+}
+
 export function deadlineFrom(text: string, offset: string, time = '23:59:59') {
   const numeric = text.match(/^(\d{2})\/(\d{2})\/(20\d{2})$/)
   const monthFirst = text.match(/^([a-z]+)\.?\s+(\d{1,2}),?\s+(20\d{2})$/i)
@@ -92,7 +100,7 @@ function exact(url: string): UrlRule[] {
 const googleForms = { host: 'docs.google.com', path: /^\/forms\/d\/(?:e\/)?[\w-]+\/viewform\/?$/ }
 const microsoftForms = { host: 'forms.cloud.microsoft', path: /^\/pages\/responsepage\.aspx$/i }
 const formsOffice = { host: 'forms.office.com', path: /^\/(?:r\/[\w-]+|Pages\/ResponsePage\.aspx)$/i }
-const formLinks = [googleForms, microsoftForms, formsOffice, { host: 'forms.gle', path: /^\/[a-z\d]+\/?$/i }]
+export const formLinks = [googleForms, microsoftForms, formsOffice, { host: 'forms.gle', path: /^\/[a-z\d]+\/?$/i }]
 
 type Program = {
   key: string
@@ -635,9 +643,10 @@ const telkomMerit = program({
   apply: {
     label: /^daftar sekarang$/i,
     rules: exact('https://situ-adm.telkomuniversity.ac.id/admission/auth/signup'),
+    // The signup page is a client-rendered app, so only its title and description are served.
     match: (page) =>
-      /(?:Telkom University|SITU Admission)/i.test(page.body) &&
-      /(?:registrasi|sign up|buat akun)/i.test(htmlContent(page).text),
+      /<title>\s*Student Admission Tel-U\s*<\/title>/i.test(page.body) &&
+      /Penerimaan Mahasiswa Baru Telkom University/i.test(page.body),
   },
 })
 

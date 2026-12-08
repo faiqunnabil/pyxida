@@ -41,7 +41,7 @@ export function classifyEmployment(
 ): Extract<Category, 'internship' | 'full-time' | 'contract'> | null {
   const source = `${title} ${employment.replace(/([a-z])([A-Z])/g, '$1 $2')}`
   if (/\b(?:intern(?:ships?)?|magang|prac\w+ kerja)\b/i.test(source)) return 'internship'
-  if (/\b(?:contract(?:or)?|fixed[- ]term|freelance|temporary|pkwt|kontrak)\b/i.test(source)) return 'contract'
+  if (/\b(?:contract(?:or|ual)?|fixed[- ]term|freelance|temporary|pkwt|kontrak)\b/i.test(source)) return 'contract'
   if (/\b(?:full[- ]?time|permanent|pkwtt|purna[- ]?waktu)\b/i.test(source)) return 'full-time'
   return null
 }

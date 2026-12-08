@@ -74,6 +74,12 @@ function OpportunityDetail() {
                 View official listing<span className="sr-only"> in a new tab</span>
               </a>
             )}
+            {item.deadline && (
+              <a className="button button-outline" href={`/calendar.ics?id=${item.id}`} download>
+                <CalendarDays size={17} aria-hidden="true" />
+                Add deadline to calendar
+              </a>
+            )}
           </div>
         </article>
         <aside className="evidence">
@@ -94,6 +100,20 @@ function OpportunityDetail() {
               </li>
             ))}
           </ul>
+          {item.review && (
+            <section className="review-notes" aria-labelledby="review-title">
+              <h3 id="review-title">AI review</h3>
+              <p>
+                {item.review.model} read the listing on{' '}
+                <time dateTime={item.review.checkedAt}>{dateLabel(item.review.checkedAt, true)}</time> Jakarta time.
+              </p>
+              <ul>
+                {item.review.notes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </section>
+          )}
           <Link to="/verification">Read the verification method</Link>
         </aside>
       </div>

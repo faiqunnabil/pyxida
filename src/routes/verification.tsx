@@ -9,7 +9,7 @@ export const Route = createFileRoute('/verification')({
 })
 
 function Method() {
-  const { intervalMinutes, lastRun } = Route.useLoaderData()
+  const { intervalMinutes, lastRun, quietSources } = Route.useLoaderData()
   const interval =
     intervalMinutes === 60
       ? '1 hour'
@@ -51,6 +51,21 @@ function Method() {
               <dd>{lastRun.verified}</dd>
             </div>
           </dl>
+          {quietSources.length > 0 && (
+            <details className="quiet-sources">
+              <summary>
+                {quietSources.length} {quietSources.length === 1 ? 'source has' : 'sources have'} passed no listings in
+                recent crawls
+              </summary>
+              <ul>
+                {quietSources.map((item) => (
+                  <li key={item.source}>
+                    <code>{item.source}</code> · {item.runs} crawls · {item.reason ?? 'no open listings found'}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </section>
       )}
       <dl className="method-list">
@@ -68,7 +83,10 @@ function Method() {
             <a href="https://apricot.net/?lang=en">APRICOT</a>. Indonesian scholarship providers include{' '}
             <a href="https://pmb.ums.ac.id/program/magister/">Universitas Muhammadiyah Surakarta</a>,{' '}
             <a href="https://smb.telkomuniversity.ac.id/">Telkom University</a>, and{' '}
-            <a href="https://isrsf.org/">the Indonesian Scholarship and Research Support Foundation</a>.
+            <a href="https://isrsf.org/">the Indonesian Scholarship and Research Support Foundation</a>. Structured
+            feeds add Indonesian roles from <a href="https://www.kalibrr.com/">Kalibrr</a>, open capture-the-flag
+            contests from <a href="https://ctftime.org/">CTFtime</a>, and conference calls for papers from{' '}
+            <a href="https://github.com/tech-conferences/conference-data">confs.tech</a>.
           </dd>
         </div>
         <div>
@@ -98,8 +116,22 @@ function Method() {
         <div>
           <dt>Rules and evidence</dt>
           <dd>
-            Pyxida verifies listings with rules and HTTP checks, without an AI API. Each listing shows which checks
-            passed and when. Confirm availability and eligibility with the organizer before you apply.
+            Rules and HTTP checks decide whether a listing is published. Each listing shows which checks passed and
+            when. Confirm availability and eligibility with the organizer before you apply.
+          </dd>
+        </div>
+        <div>
+          <dt>How AI is used</dt>
+          <dd>
+            When the server has an OpenRouter key, a language model reads official programme pages such as{' '}
+            <a href="https://www.chevening.org/scholarships/">Chevening</a> and{' '}
+            <a href="https://www.outreachy.org/apply/">Outreachy</a> and points to the deadline sentence and application
+            link. Pyxida publishes the call only if that sentence appears word for word on the page, the date parses to
+            the same day, and the link is one the page itself offers. The model also confirms an employment type the
+            employer did not label, again only from an exact quote, and with a paid model it reviews every listing for
+            closure notices or fee requests. Once a week it searches the web for new official sources; only sites on
+            restricted institutional domains are crawled automatically. The <Link to="/assistant">assistant</Link>{' '}
+            answers from the current catalogue only.
           </dd>
         </div>
         <div>

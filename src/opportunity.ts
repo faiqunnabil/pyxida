@@ -84,6 +84,10 @@ export const categoryInfo = {
   },
 } satisfies Record<Category, { name: string; group: string; blurb: string }>
 
+export const newForHours = 48
+export const isNew = (item: Pick<Opportunity, 'firstSeenAt'>, now = Date.now()) =>
+  item.firstSeenAt !== null && now - Date.parse(item.firstSeenAt) < newForHours * 3_600_000
+
 export const regionInfo = { indonesia: 'Indonesia', international: 'International' } satisfies Record<Region, string>
 
 export const sectionUrls = {
@@ -120,6 +124,8 @@ export function evidenceLabel(kind: Evidence['kind'], hasDeadline: boolean) {
   }
 }
 
+export type Review = { model: string; checkedAt: string; notes: string[] }
+
 export type Opportunity = {
   id: string
   category: Category
@@ -137,6 +143,8 @@ export type Opportunity = {
   listingUrl: string
   applicationUrl: string
   evidence: Evidence[]
+  review: Review | null
+  firstSeenAt: string | null
 }
 
 export type Catalog = { items: Opportunity[]; sourceCount: number; lastRun: string | null; available: boolean }
@@ -144,6 +152,7 @@ export type Catalog = { items: Opportunity[]; sourceCount: number; lastRun: stri
 export type VerificationOverview = {
   intervalMinutes: number
   lastRun: { finishedAt: string; checked: number; responded: number; discovered: number; verified: number } | null
+  quietSources: { source: string; runs: number; reason: string | null }[]
 }
 
 export function isJobCategory(category: Category) {

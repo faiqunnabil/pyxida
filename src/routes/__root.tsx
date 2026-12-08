@@ -19,6 +19,7 @@ export const Route = createRootRoute({
     links: [
       { rel: 'stylesheet', href: sheet },
       { rel: 'icon', type: 'image/svg+xml', href: '/pyxida.svg' },
+      { rel: 'alternate', type: 'application/rss+xml', title: 'Pyxida new listings', href: '/feed.xml' },
     ],
   }),
   component: Root,
@@ -94,15 +95,23 @@ function Root() {
             <nav className="primary-nav" aria-label="Opportunity categories">
               <CategoryLinks />
             </nav>
-            <Link className="method-link" to="/verification">
-              Sources and verification
-            </Link>
+            <div className="header-links">
+              <Link className="method-link" to="/assistant">
+                Ask Pyxida
+              </Link>
+              <Link className="method-link" to="/verification">
+                Sources and verification
+              </Link>
+            </div>
             <details className="mobile-menu" key={pathname}>
               <summary onKeyDown={closeOnEscape}>
                 Browse <ChevronDown size={17} aria-hidden="true" />
               </summary>
               <nav aria-label="Opportunity categories">
                 <CategoryLinks mobile />
+                <Link to="/assistant" onClick={closeOnCurrentLink} onKeyDown={closeOnEscape}>
+                  Ask Pyxida
+                </Link>
                 <Link to="/verification" onClick={closeOnCurrentLink} onKeyDown={closeOnEscape}>
                   Sources and verification
                 </Link>

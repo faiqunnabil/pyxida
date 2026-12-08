@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { allowedUrl } from '../src/server/http'
+import { allowedUrl, createCrawler, isPublicAddress } from '../src/server/http'
 import { classifyEmployment, classifyField, classifyWorkMode } from '../src/server/classification'
 import type { Crawler, Page } from '../src/server/http'
 import { deadlineFrom } from '../src/server/programs'
+import { excerpt } from '../src/server/text'
 import { verify } from '../src/server/verify'
 import type { Candidate } from '../src/server/verify'
 
@@ -26,7 +27,7 @@ const candidate: Candidate = {
   applicationRules: [{ host: 'jobs.example.org', path: /^\/apply\/1$/ }],
   inspect: () => ({
     title,
-    text: 'A verified opening for current students. Apply using the recruitment portal. Work includes software delivery and mentoring.',
+    text: 'A verified opening for current students. Apply using the recruitment portal. You will work on software delivery and mentoring.',
     application: 'https://jobs.example.org/apply/1',
     deadline: '2027-01-05T16:59:59.000Z',
     status: 'dated-call',
@@ -52,6 +53,18 @@ test('exposes evidence only after all verification checks pass', async () => {
   assert.equal(result.verifiedAt, date.toISOString())
   assert.equal(result.field, 'software')
   assert.equal(result.workMode, 'hybrid')
+  assert.equal(result.description, 'You will work on software delivery and mentoring.')
+})
+
+test('summarizes a listing from its own sentences, starting at the role description', () => {
+  const text =
+    'Acme builds payment rails for Southeast Asia. Visit https://acme.example/jobs for more roles. ABOUT THE ROLE In this role you will design APIs for merchant onboarding. You will work with a team of five engineers in Jakarta. Benefits include health insurance and a learning budget for every employee.'
+  assert.equal(
+    excerpt(text, 120),
+    'In this role you will design APIs for merchant onboarding. You will work with a team of five engineers in Jakarta.',
+  )
+  assert.equal(excerpt('Short. Lines only. No detail here.'), '')
+  assert.equal(excerpt('Acme was founded in 2010 and serves banks across the region with care.'), '')
 })
 
 test('rejects closed application form, expired deadlines, and title mismatches', async () => {
@@ -157,4 +170,50 @@ test('publishes scholarships, fellowships, and workshops under separate categori
     categories,
   )
   assert.equal(new Set(listings.map((listing) => listing.id)).size, categories.length)
+})
+
+test('follows robots.txt redirects, treats client errors as unrestricted and server errors as unavailable', async () => {
+  const rules = [{ host: 'feed.example.org', path: /^\/jobs$/ }]
+  const robots = (responses: Record<string, Response | (() => Response)>) =>
+    createCrawler(async (url) => {
+      const response = responses[url.href] ?? new Response('ok')
+      return typeof response === 'function' ? response() : response
+    }).get('https://feed.example.org/jobs', rules)
+  const moved = (location: string) => () => new Response(null, { status: 308, headers: { location } })
+
+  assert.equal((await robots({ 'https://feed.example.org/robots.txt': new Response('', { status: 401 }) })).body, 'ok')
+  await assert.rejects(robots({ 'https://feed.example.org/robots.txt': new Response('', { status: 503 }) }), /HTTP 503/)
+  await assert.rejects(
+    robots({
+      'https://feed.example.org/robots.txt': moved('https://www.example.org/robots.txt'),
+      'https://www.example.org/robots.txt': new Response('User-agent: *\nDisallow: /jobs'),
+    }),
+    /blocked by robots/,
+  )
+  assert.equal(
+    (await robots({ 'https://feed.example.org/robots.txt': moved('http://feed.example.org/admission/') })).body,
+    'ok',
+  )
+  for (const location of ['http://www.example.org/robots.txt', 'https://127.0.0.1/robots.txt']) {
+    await assert.rejects(
+      robots({ 'https://feed.example.org/robots.txt': moved(location) }),
+      /redirect could not be followed safely/,
+    )
+  }
+})
+
+test('rejects IP literals and non-public resolved addresses', () => {
+  const rules = [{ host: '127.0.0.1', path: /^\// }]
+  assert.equal(allowedUrl('https://127.0.0.1/', rules), undefined)
+  for (const address of [
+    '127.0.0.1',
+    '10.1.2.3',
+    '169.254.169.254',
+    '192.168.1.1',
+    '::1',
+    'fd00::1',
+    '::ffff:10.0.0.1',
+  ])
+    assert.equal(isPublicAddress(address), false, address)
+  for (const address of ['104.16.0.1', '2606:4700::1']) assert.equal(isPublicAddress(address), true, address)
 })

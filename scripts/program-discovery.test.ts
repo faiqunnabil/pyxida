@@ -94,7 +94,8 @@ test('reads scholarship registration dates in Indonesian and waits for the publi
     [listing]: `<main><h1>Jalur Beasiswa Prestasi</h1><p>${indexComments}</p>
       <p>Pembukaan Pendaftaran</p><p>23 November 2027</p><p>Penutupan Pendaftaran</p><p>15 Januari 2028</p>
       <a href="${portal}">Daftar Sekarang</a></main>`,
-    [portal]: '<main><h1>Telkom University</h1><p>Registrasi</p><form></form></main>',
+    [portal]:
+      '<html><head><title>Student Admission Tel-U</title><meta name="description" content="Aplikasi Penerimaan Mahasiswa Baru Telkom University" /></head><body><div id="root"></div></body></html>',
   })
   const [candidate] = await source.discover(crawler)
   await assert.rejects(verify(candidate, crawler, new Date('2027-11-20')), /registration has not opened/)

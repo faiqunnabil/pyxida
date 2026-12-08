@@ -160,6 +160,7 @@ export async function verifyCandidate(
       },
     ],
     review: null,
+    firstSeenAt: null,
   }
   return { opportunity, text: proof.text }
 }

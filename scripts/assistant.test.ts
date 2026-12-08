@@ -23,6 +23,7 @@ const base: Opportunity = {
   applicationUrl: 'https://jobs.example.org/1/apply',
   evidence: [],
   review: null,
+  firstSeenAt: null,
 }
 const items: Opportunity[] = [
   base,

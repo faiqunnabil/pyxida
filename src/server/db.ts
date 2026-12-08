@@ -35,7 +35,8 @@ export async function readCatalog(): Promise<Catalog> {
   try {
     const result = await database().query<{ items: Opportunity[]; sourceCount: number; lastRun: string | null }>(`
       WITH active AS MATERIALIZED (
-        SELECT * FROM opportunities
+        SELECT opportunities.*, opportunity_sightings.first_seen_at FROM opportunities
+        LEFT JOIN opportunity_sightings USING (id)
         WHERE verified_at >= now() - interval '24 hours' AND (deadline IS NULL OR deadline > now())
           AND (category NOT IN ('internship', 'full-time', 'contract', 'conference') OR field IS NOT NULL)
       )
@@ -43,7 +44,7 @@ export async function readCatalog(): Promise<Catalog> {
         'id', id, 'category', category, 'subtype', subtype, 'title', title, 'organization', organization,
         'location', location, 'region', region, 'featured', featured, 'field', field, 'workMode', work_mode, 'description', description,
         'deadline', deadline, 'verifiedAt', verified_at, 'listingUrl', listing_url,
-        'applicationUrl', application_url, 'evidence', evidence, 'review', review
+        'applicationUrl', application_url, 'evidence', evidence, 'review', review, 'firstSeenAt', first_seen_at
       ) ORDER BY verified_at DESC, title) FROM active), '[]'::jsonb) AS items,
       (SELECT count(DISTINCT source_key)::int FROM active) AS "sourceCount",
       (SELECT max(finished_at)::text FROM verification_runs WHERE sources_ok > 0) AS "lastRun"
@@ -79,6 +80,10 @@ export async function replaceSource(client: PoolClient, sourceKey: string, items
   try {
     await client.query('DELETE FROM opportunities WHERE source_key = $1', [sourceKey])
     for (const item of items) {
+      await client.query(
+        'INSERT INTO opportunity_sightings (id, first_seen_at) VALUES ($1, now()) ON CONFLICT DO NOTHING',
+        [item.id],
+      )
       await client.query(
         `
         INSERT INTO opportunities (id, source_key, category, subtype, title, organization, location,

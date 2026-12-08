@@ -84,6 +84,10 @@ export const categoryInfo = {
   },
 } satisfies Record<Category, { name: string; group: string; blurb: string }>
 
+export const newForHours = 48
+export const isNew = (item: Pick<Opportunity, 'firstSeenAt'>, now = Date.now()) =>
+  item.firstSeenAt !== null && now - Date.parse(item.firstSeenAt) < newForHours * 3_600_000
+
 export const regionInfo = { indonesia: 'Indonesia', international: 'International' } satisfies Record<Region, string>
 
 export const sectionUrls = {
@@ -140,6 +144,7 @@ export type Opportunity = {
   applicationUrl: string
   evidence: Evidence[]
   review: Review | null
+  firstSeenAt: string | null
 }
 
 export type Catalog = { items: Opportunity[]; sourceCount: number; lastRun: string | null; available: boolean }

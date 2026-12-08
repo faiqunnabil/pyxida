@@ -46,6 +46,7 @@ const job: Opportunity = {
   applicationUrl: 'https://jobs.example.org/1/apply',
   evidence: [],
   review: null,
+  firstSeenAt: null,
 }
 const listing =
   'Backend Engineer at Example. This is a 12-month fixed-term contract. The team works in a hybrid arrangement from Jakarta. Build APIs.'

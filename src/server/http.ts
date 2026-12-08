@@ -35,9 +35,9 @@ export function createCrawler() {
   const pages = new Map<string, Promise<Page>>()
   const lanes = new Map<string, Promise<unknown>>()
 
-  function request(url: URL, delay = 400) {
+  function request(url: URL, delay = 400, redirect: RequestRedirect = 'manual') {
     const lane = lanes.get(url.hostname) ?? Promise.resolve()
-    const next = lane.then(() => fetch(url, { headers, redirect: 'manual', signal: AbortSignal.timeout(12_000) }))
+    const next = lane.then(() => fetch(url, { headers, redirect, signal: AbortSignal.timeout(12_000) }))
     lanes.set(
       url.hostname,
       next.catch(() => undefined).then(() => new Promise((resolve) => setTimeout(resolve, delay))),
@@ -72,7 +72,7 @@ export function createCrawler() {
     const cached = robotCache.get(url.origin)
     if (cached) return cached
     const robotsUrl = new URL('/robots.txt', url)
-    const result = request(robotsUrl).then(async (response) => {
+    const result = request(robotsUrl, 400, 'follow').then(async (response) => {
       if (response.ok) return robotsParser(robotsUrl.href, await body(response))
       await response.body?.cancel()
       // RFC 9309: a 4xx other than 429 means no crawl restrictions apply.

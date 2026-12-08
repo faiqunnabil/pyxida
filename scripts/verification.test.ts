@@ -159,7 +159,7 @@ test('publishes scholarships, fellowships, and workshops under separate categori
   assert.equal(new Set(listings.map((listing) => listing.id)).size, categories.length)
 })
 
-test('treats a robots.txt client error as unrestricted and a server error as unavailable', async () => {
+test('follows robots.txt redirects, treats client errors as unrestricted and server errors as unavailable', async () => {
   const original = globalThis.fetch
   const rules = [{ host: 'feed.example.org', path: /^\/jobs$/ }]
   try {
@@ -167,8 +167,11 @@ test('treats a robots.txt client error as unrestricted and a server error as una
       [401, 'ok'],
       [503, 'robots.txt HTTP 503'],
     ] as const) {
-      globalThis.fetch = async (input) =>
-        String(input).endsWith('/robots.txt') ? new Response('', { status }) : new Response('ok')
+      globalThis.fetch = async (input, init) => {
+        if (!String(input).endsWith('/robots.txt')) return new Response('ok')
+        assert.equal(init?.redirect, 'follow')
+        return new Response('', { status })
+      }
       const page = createCrawler().get('https://feed.example.org/jobs', rules)
       if (expected === 'ok') assert.equal((await page).body, 'ok')
       else await assert.rejects(page, new RegExp(expected))

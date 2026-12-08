@@ -1,10 +1,12 @@
 import { Link, useRouter } from '@tanstack/react-router'
-import { CalendarDays, ChevronDown, MapPin, Search, ShieldCheck, X } from 'lucide-react'
+import { CalendarDays, ChevronDown, MapPin, Rss, Search, ShieldCheck, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { categoryInfo, fieldInfo, fields, regionInfo, workModeInfo, workModes } from '../opportunity'
+import { categoryInfo, fieldInfo, fields, isNew, regionInfo, workModeInfo, workModes } from '../opportunity'
 import type { Catalog, Category, Field, Opportunity, Region, WorkMode } from '../opportunity'
 
 const pageSize = 15
+const deadlineWindows = { any: 'Any deadline', '7': 'Closing within 7 days', '30': 'Closing within 30 days' }
+type DeadlineWindow = keyof typeof deadlineWindows
 
 export function dateLabel(value: string, withTime = false) {
   return new Intl.DateTimeFormat('en-GB', {
@@ -72,11 +74,13 @@ export function CatalogScreen({ catalog, category }: { catalog: Catalog; categor
   const [limit, setLimit] = useState(pageSize)
   const [field, setField] = useState<Field | 'all'>('all')
   const [mode, setMode] = useState<WorkMode | 'all'>('all')
+  const [due, setDue] = useState<DeadlineWindow>('any')
+  const [now] = useState(() => Date.now())
   const searchInput = useRef<HTMLInputElement>(null)
   const results = useRef<HTMLUListElement>(null)
   const router = useRouter()
   const base = catalog.items.filter((item) => !category || item.category === category)
-  const showWorkModes = category === 'internship' || category === 'full-time'
+  const showWorkModes = category === 'internship' || category === 'full-time' || category === 'contract'
   const term = query.toLocaleLowerCase('en').trim()
   const narrowed = base.filter(
     (item) =>
@@ -87,12 +91,19 @@ export function CatalogScreen({ catalog, category }: { catalog: Catalog; categor
           .includes(term)),
   )
   const matching = narrowed.filter((item) => region === 'all' || item.region === region)
-  const filtered = matching.filter((item) => mode === 'all' || item.workMode === mode)
+  const dueBy = due === 'any' ? Infinity : now + Number(due) * 86_400_000
+  const filtered = matching.filter(
+    (item) =>
+      (mode === 'all' || item.workMode === mode) &&
+      (dueBy === Infinity || (item.deadline !== null && Date.parse(item.deadline) <= dueBy)),
+  )
   const displayed =
     sort === 'deadline'
       ? [...filtered].sort((left, right) => (left.deadline ?? '9999').localeCompare(right.deadline ?? '9999'))
-      : filtered
-  const hasFilters = Boolean(term || region !== 'all' || field !== 'all' || mode !== 'all')
+      : sort === 'newest'
+        ? [...filtered].sort((left, right) => (right.firstSeenAt ?? '').localeCompare(left.firstSeenAt ?? ''))
+        : filtered
+  const hasFilters = Boolean(term || region !== 'all' || field !== 'all' || mode !== 'all' || due !== 'any')
 
   useEffect(() => {
     if (limit > pageSize) results.current?.children[limit - pageSize]?.querySelector<HTMLAnchorElement>('a')?.focus()
@@ -103,6 +114,7 @@ export function CatalogScreen({ catalog, category }: { catalog: Catalog; categor
     setRegion('all')
     setField('all')
     setMode('all')
+    setDue('any')
     setLimit(pageSize)
     searchInput.current?.focus()
   }
@@ -152,6 +164,13 @@ export function CatalogScreen({ catalog, category }: { catalog: Catalog; categor
           )}
           <Link to="/verification">Sources and checks</Link>
         </div>
+        <p className="subscribe">
+          <Rss size={15} aria-hidden="true" />
+          Follow {category ? categoryInfo[category].name.toLowerCase() : 'new listings'}:{' '}
+          <a href={`/feed.xml${category ? `?category=${category}` : ''}`}>RSS feed</a>
+          <span aria-hidden="true">·</span>
+          <a href={`/calendar.ics${category ? `?category=${category}` : ''}`}>Deadline calendar (.ics)</a>
+        </p>
 
         <div className="catalog-layout">
           <section className="results" id="catalog-results" aria-labelledby="results-heading">
@@ -241,6 +260,23 @@ export function CatalogScreen({ catalog, category }: { catalog: Catalog; categor
                   </label>
                 )}
                 <label className="sort">
+                  <span className="sr-only">Filter by deadline</span>
+                  <select
+                    value={due}
+                    onChange={(event) => {
+                      setDue(event.target.value as DeadlineWindow)
+                      setLimit(pageSize)
+                    }}
+                  >
+                    {(Object.keys(deadlineWindows) as DeadlineWindow[]).map((value) => (
+                      <option key={value} value={value}>
+                        {deadlineWindows[value]}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={16} aria-hidden="true" />
+                </label>
+                <label className="sort">
                   <span className="sr-only">Sort listings</span>
                   <select
                     value={sort}
@@ -251,6 +287,7 @@ export function CatalogScreen({ catalog, category }: { catalog: Catalog; categor
                   >
                     <option value="recent">Recently checked</option>
                     <option value="deadline">Earliest deadline</option>
+                    <option value="newest">Newest first</option>
                   </select>
                   <ChevronDown size={16} aria-hidden="true" />
                 </label>
@@ -306,6 +343,7 @@ export function CatalogScreen({ catalog, category }: { catalog: Catalog; categor
                           <Link to="/opportunity/$id" params={{ id: item.id }}>
                             {item.title}
                           </Link>
+                          {isNew(item, now) && <span className="new-badge">New</span>}
                         </h3>
                       </div>
                       <div className="result-meta">

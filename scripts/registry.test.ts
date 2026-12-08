@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import registry from '../src/server/boards.json' with { type: 'json' }
+import { jobSources, registryCap, registrySources } from '../src/server/jobs'
+import type { Crawler } from '../src/server/http'
+
+test('registry boards become uniquely keyed sources and skip invalid or curated entries', () => {
+  const sources = registrySources(
+    [
+      { ats: 'greenhouse', board: 'Acme', company: 'Acme', indonesia: false },
+      { ats: 'greenhouse', board: 'acme', company: 'Acme again', indonesia: false },
+      { ats: 'lever', board: 'NinjaVan', company: 'Ninja Van', indonesia: true },
+      { ats: 'ashby', board: 'bad.slug', company: 'Bad', indonesia: false },
+      { ats: 'workday', board: 'acme', company: 'Acme', indonesia: false },
+      { ats: 'ashby', board: 'linear', company: 'Linear', indonesia: false },
+    ],
+    new Set(['ashby-linear']),
+  )
+  assert.deepEqual(
+    sources.map((source) => source.key),
+    ['greenhouse-acme', 'lever-NinjaVan'],
+  )
+})
+
+test('registry sources keep only the capped number of candidates', async () => {
+  const jobs = Array.from({ length: 9 }, (_, index) => ({
+    id: index + 1,
+    title: `Software Engineer Intern ${index + 1}`,
+    absolute_url: `https://job-boards.greenhouse.io/acme/jobs/${index + 1}`,
+    location: { name: 'Jakarta, Indonesia' },
+  }))
+  const crawler = {
+    get: async (url: string) => ({ url: new URL(url), body: JSON.stringify({ jobs }) }),
+  } as unknown as Crawler
+  const [source] = registrySources([{ ats: 'greenhouse', board: 'acme', company: 'Acme', indonesia: true }], new Set())
+  assert.equal((await source.discover(crawler)).length, registryCap)
+})
+
+test('Kalibrr company sources keep only rows from that employer', async () => {
+  const row = (id: number, code: string) => ({
+    id,
+    name: 'Backend Developer',
+    slug: `backend-developer-${id}`,
+    tenure: 'Full time',
+    visibility: 'public',
+    apply_redirect_url: null,
+    application_end_date: '2099-01-31T00:00:00Z',
+    company: { code, name: code },
+    google_location: { address_components: { city: 'Jakarta', country: 'Indonesia' } },
+  })
+  const crawler = {
+    get: async (url: string) => ({
+      url: new URL(url),
+      body: JSON.stringify({ jobs: [row(1, 'pt-maju'), row(2, 'pt-lain')] }),
+    }),
+  } as unknown as Crawler
+  const [source] = registrySources(
+    [{ ats: 'kalibrr', board: 'pt-maju', company: 'PT Maju', indonesia: true }],
+    new Set(),
+  )
+  assert.equal(source.key, 'kalibrr-pt-maju')
+  assert.deepEqual(
+    (await source.discover(crawler)).map((candidate) => candidate.key),
+    ['kalibrr:1'],
+  )
+})
+
+test('the committed registry is valid, large and free of duplicate sources', () => {
+  const keys = jobSources.map((source) => source.key.toLowerCase())
+  assert.equal(new Set(keys).size, keys.length)
+  assert.ok(registry.length >= 1000, `registry has ${registry.length} boards`)
+  assert.ok(registry.filter((board) => board.indonesia).length >= 25)
+  assert.equal(registrySources(registry, new Set()).length, registry.length)
+})

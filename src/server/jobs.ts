@@ -1,12 +1,15 @@
 import { load } from 'cheerio'
+import { z } from 'zod'
 import { jobLabels } from '../opportunity'
 import type { Region } from '../opportunity'
 import { classifyEmployment, classifyField, classifyWorkMode } from './classification'
+import { kalibrrCompany } from './feeds'
 import { llmConfig } from './llm'
 import { allowedUrl, CrawlError } from './http'
 import type { Crawler, Page } from './http'
 import { field, htmlContent, jsonRecord, links, matchesTitle, words } from './verify'
 import type { Candidate } from './verify'
+import registry from './boards.json' with { type: 'json' }
 
 export type Source = { key: string; discover: (crawler: Crawler) => Promise<Candidate[]> }
 
@@ -66,7 +69,7 @@ function metadata(record: Record<string, unknown>, name: RegExp) {
   return type ? field(type, 'value') : ''
 }
 
-function greenhouse(board: string, company: string, featured: boolean): Source {
+function greenhouse(board: string, company: string, featured: boolean, limit = 42): Source {
   const key = `greenhouse-${board.toLowerCase()}`
   const api = `https://boards-api.greenhouse.io/v1/boards/${board}/jobs`
   const apiRules = [{ host: 'boards-api.greenhouse.io', path: new RegExp(`^/v1/boards/${board}/jobs(?:/\\d+)?$`) }]
@@ -136,12 +139,12 @@ function greenhouse(board: string, company: string, featured: boolean): Source {
           ]
         })
         .sort(preferred)
-        .slice(0, 42)
+        .slice(0, limit)
     },
   }
 }
 
-function ashby(board: string, organization: string, featured: boolean): Source {
+function ashby(board: string, organization: string, featured: boolean, limit = 36): Source {
   const key = `ashby-${board}`
   const api = `https://api.ashbyhq.com/posting-api/job-board/${board}`
   const apiRules = [{ host: 'api.ashbyhq.com', path: new RegExp(`^/posting-api/job-board/${board}/?$`) }]
@@ -207,12 +210,12 @@ function ashby(board: string, organization: string, featured: boolean): Source {
           ]
         })
         .sort(preferred)
-        .slice(0, 36)
+        .slice(0, limit)
     },
   }
 }
 
-function lever(board: string, organization: string, featured: boolean, location?: string): Source {
+function lever(board: string, organization: string, featured: boolean, location?: string, limit = 24): Source {
   const key = `lever-${board}`
   const query = new URLSearchParams({ mode: 'json', ...(location ? { location } : {}) })
   const api = `https://api.lever.co/v0/postings/${board}?${query}`
@@ -283,12 +286,12 @@ function lever(board: string, organization: string, featured: boolean, location?
           ]
         })
         .sort(preferred)
-        .slice(0, 24)
+        .slice(0, limit)
     },
   }
 }
 
-export const jobSources = [
+const curatedSources = [
   greenhouse('janestreet', 'Jane Street', true),
   greenhouse('Xendit', 'Xendit', true),
   greenhouse('cloudflare', 'Cloudflare', true),
@@ -322,4 +325,44 @@ export const jobSources = [
   lever('coins', 'Coins.ph', false, 'Indonesia'),
   lever('ninjavan', 'Ninja Van', true),
   lever('spotify', 'Spotify', false),
+]
+
+const registryBoard = z.object({
+  ats: z.enum(['greenhouse', 'lever', 'ashby', 'kalibrr']),
+  board: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/),
+  company: z.string().trim().min(1).max(80),
+  indonesia: z.boolean(),
+})
+export type RegistryBoard = z.infer<typeof registryBoard>
+
+const adapters = { greenhouse, lever, ashby }
+// Registry boards get a small cap so a crawl of a thousand employers stays polite to each ATS.
+export const registryCap = 5
+
+export function registrySources(boards: unknown[], skip: Set<string>): Source[] {
+  const sources = new Map<string, Source>()
+  for (const entry of boards) {
+    const parsed = registryBoard.safeParse(entry)
+    if (!parsed.success) continue
+    const { ats, board, company } = parsed.data
+    const source =
+      ats === 'kalibrr'
+        ? kalibrrCompany(board, registryCap)
+        : ats === 'lever'
+          ? lever(board, company, false, undefined, registryCap)
+          : adapters[ats](board, company, false, registryCap)
+    const key = source.key.toLowerCase()
+    if (skip.has(key) || sources.has(key)) continue
+    sources.set(key, source)
+  }
+  return [...sources.values()]
+}
+
+// Sorting by board name mixes the ATS hosts, so consecutive sources wait on different per-host queues.
+const indonesianFirst = [...registry].sort(
+  (a, b) => Number(b.indonesia) - Number(a.indonesia) || a.board.localeCompare(b.board),
+)
+export const jobSources = [
+  ...curatedSources,
+  ...registrySources(indonesianFirst, new Set(curatedSources.map((source) => source.key.toLowerCase()))),
 ]

@@ -643,9 +643,10 @@ const telkomMerit = program({
   apply: {
     label: /^daftar sekarang$/i,
     rules: exact('https://situ-adm.telkomuniversity.ac.id/admission/auth/signup'),
+    // The signup page is a client-rendered app, so only its title and description are served.
     match: (page) =>
-      /(?:Telkom University|SITU Admission)/i.test(page.body) &&
-      /(?:registrasi|sign up|buat akun)/i.test(htmlContent(page).text),
+      /<title>\s*Student Admission Tel-U\s*<\/title>/i.test(page.body) &&
+      /Penerimaan Mahasiswa Baru Telkom University/i.test(page.body),
   },
 })
 

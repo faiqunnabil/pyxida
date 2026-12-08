@@ -42,6 +42,8 @@ export async function review(
     if (options.needsEmployment) throw new CrawlError('employment type could not be confirmed')
     return opportunity
   }
+  // Free-tier quota is kept for unlabelled jobs, which are dropped without the model.
+  if (config.free && !options.needsEmployment) return opportunity
   let answer: z.infer<typeof verdict>
   try {
     answer = await structured({

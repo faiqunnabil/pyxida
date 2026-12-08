@@ -22,7 +22,7 @@ function fakeOpenRouter(...responses: Array<Response | Error>) {
 
 beforeEach(() => {
   process.env.OPENROUTER_API_KEY = 'test-key'
-  delete process.env.OPENROUTER_MODEL
+  process.env.OPENROUTER_MODEL = 'test/paid-model'
 })
 afterEach(() => {
   delete process.env.OPENROUTER_API_KEY
@@ -70,7 +70,7 @@ test('fills an unlabelled job only from phrases quoted verbatim in the listing',
   assert.equal(confirmed.subtype, 'Contract')
   assert.equal(confirmed.workMode, 'hybrid')
   assert.equal(confirmed.description, 'A contract backend role in Jakarta building APIs.')
-  assert.equal(confirmed.review?.model, defaultModel)
+  assert.equal(confirmed.review?.model, 'test/paid-model')
 
   const invented = fakeOpenRouter(verdict({ employmentQuote: 'permanent position', employment: 'full-time' }))
   await assert.rejects(review(job, listing, { needsEmployment: true, fetcher: invented.fetcher }), /employment type/)
@@ -80,6 +80,14 @@ test('fills an unlabelled job only from phrases quoted verbatim in the listing',
 
   const chatty = fakeOpenRouter(verdict({ summary: 'I have the listing. What would you like to know?' }))
   assert.equal((await review(job, listing, { fetcher: chatty.fetcher })).description, job.description)
+})
+
+test('spends a free model only on jobs that would be dropped without it', async () => {
+  process.env.OPENROUTER_MODEL = defaultModel
+  const labelled = { ...job, category: 'contract' as const }
+  assert.equal(await review(labelled, listing, { fetcher: fakeOpenRouter().fetcher }), labelled)
+  const confirmed = await review(job, listing, { needsEmployment: true, fetcher: fakeOpenRouter(verdict()).fetcher })
+  assert.equal(confirmed.review?.model, defaultModel)
 })
 
 test('drops a listing only when the model quotes proof of closure or fraud', async () => {

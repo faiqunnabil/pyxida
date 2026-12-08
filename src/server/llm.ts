@@ -29,7 +29,8 @@ export class LlmError extends Error {}
 
 export function llmConfig() {
   const key = process.env.OPENROUTER_API_KEY?.trim()
-  return key ? { key, model: process.env.OPENROUTER_MODEL?.trim() || defaultModel } : undefined
+  const model = process.env.OPENROUTER_MODEL?.trim() || defaultModel
+  return key ? { key, model, free: model.endsWith(':free') } : undefined
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -87,13 +88,12 @@ const reply = z.object({
 export async function chat(request: Request, fetcher: LlmFetch = fetch) {
   const config = llmConfig()
   if (!config) throw new LlmError('OpenRouter is not configured')
-  const free = config.model.endsWith(':free')
   return limited(async () => {
     let failure = new LlmError('OpenRouter request failed')
     for (let attempt = 0; attempt < 3; attempt++) {
       if (attempt) await sleep(1_000 * 2 ** (attempt - 1))
-      if (free && Date.now() < freeQuotaResetsAt) throw new LlmError('OpenRouter free-model daily limit reached')
-      if (free) await freeSlot()
+      if (config.free && Date.now() < freeQuotaResetsAt) throw new LlmError('OpenRouter free-model daily limit reached')
+      if (config.free) await freeSlot()
       let response: Response
       try {
         response = await fetcher(endpoint, {

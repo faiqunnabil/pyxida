@@ -21,7 +21,7 @@ const suggestions = [
 
 function inline(text: string, key: string): ReactNode[] {
   const parts: ReactNode[] = []
-  const pattern = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*/g
+  const pattern = /\[([^\]]+)\]\(\s*([^)\s]+)\s*\)|\*\*([^*]+)\*\*/g
   let last = 0
   for (const match of text.matchAll(pattern)) {
     parts.push(text.slice(last, match.index))

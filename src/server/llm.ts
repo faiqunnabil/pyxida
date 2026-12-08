@@ -13,6 +13,7 @@ export type LlmFetch = (url: string, init: RequestInit) => Promise<Response>
 type Request = {
   messages: Message[]
   tools?: Tool[]
+  tool_choice?: 'auto' | 'none'
   response_format?: object
   plugins?: object[]
   max_tokens?: number
@@ -98,7 +99,7 @@ export async function chat(request: Request, fetcher: LlmFetch = fetch) {
         response = await fetcher(endpoint, {
           method: 'POST',
           headers: { Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json', 'X-Title': 'Pyxida' },
-          body: JSON.stringify({ model: config.model, temperature: 0, max_tokens: 1_500, ...request }),
+          body: JSON.stringify({ model: config.model, temperature: 0, max_tokens: 4_000, ...request }),
           signal: AbortSignal.timeout(90_000),
         })
       } catch (error) {

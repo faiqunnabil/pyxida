@@ -114,3 +114,24 @@ test('explains when the assistant is not configured', async () => {
   delete process.env.OPENROUTER_API_KEY
   assert.equal((await answerQuestion([{ role: 'user', content: 'Hi' }], items)).available, false)
 })
+
+test('forces an answer from gathered results on the last round', async () => {
+  const bodies: Array<{ tool_choice: string }> = []
+  const search = {
+    content: null,
+    tool_calls: [
+      { id: 'call', type: 'function', function: { name: 'search_opportunities', arguments: JSON.stringify(filters) } },
+    ],
+  }
+  const replies = [search, search, search, { content: 'Nothing remote is listed.' }]
+  const fetcher: LlmFetch = async (_url, init) => {
+    bodies.push(JSON.parse(String(init.body)))
+    return new Response(JSON.stringify({ choices: [{ message: replies.shift() }] }))
+  }
+  const result = await answerQuestion([{ role: 'user', content: 'Remote internships?' }], items, { fetcher, now })
+  assert.equal(result.reply, 'Nothing remote is listed.')
+  assert.deepEqual(
+    bodies.map((body) => body.tool_choice),
+    ['auto', 'auto', 'auto', 'none'],
+  )
+})

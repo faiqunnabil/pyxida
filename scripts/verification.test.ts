@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { allowedUrl, createCrawler } from '../src/server/http'
+import { allowedUrl, createCrawler, isPublicAddress } from '../src/server/http'
 import { classifyEmployment, classifyField, classifyWorkMode } from '../src/server/classification'
 import type { Crawler, Page } from '../src/server/http'
 import { deadlineFrom } from '../src/server/programs'
@@ -160,23 +160,43 @@ test('publishes scholarships, fellowships, and workshops under separate categori
 })
 
 test('follows robots.txt redirects, treats client errors as unrestricted and server errors as unavailable', async () => {
-  const original = globalThis.fetch
   const rules = [{ host: 'feed.example.org', path: /^\/jobs$/ }]
-  try {
-    for (const [status, expected] of [
-      [401, 'ok'],
-      [503, 'robots.txt HTTP 503'],
-    ] as const) {
-      globalThis.fetch = async (input, init) => {
-        if (!String(input).endsWith('/robots.txt')) return new Response('ok')
-        assert.equal(init?.redirect, 'follow')
-        return new Response('', { status })
-      }
-      const page = createCrawler().get('https://feed.example.org/jobs', rules)
-      if (expected === 'ok') assert.equal((await page).body, 'ok')
-      else await assert.rejects(page, new RegExp(expected))
-    }
-  } finally {
-    globalThis.fetch = original
+  const robots = (responses: Record<string, Response | (() => Response)>) =>
+    createCrawler(async (url) => {
+      const response = responses[url.href] ?? new Response('ok')
+      return typeof response === 'function' ? response() : response
+    }).get('https://feed.example.org/jobs', rules)
+  const moved = (location: string) => () => new Response(null, { status: 308, headers: { location } })
+
+  assert.equal((await robots({ 'https://feed.example.org/robots.txt': new Response('', { status: 401 }) })).body, 'ok')
+  await assert.rejects(robots({ 'https://feed.example.org/robots.txt': new Response('', { status: 503 }) }), /HTTP 503/)
+  await assert.rejects(
+    robots({
+      'https://feed.example.org/robots.txt': moved('https://www.example.org/robots.txt'),
+      'https://www.example.org/robots.txt': new Response('User-agent: *\nDisallow: /jobs'),
+    }),
+    /blocked by robots/,
+  )
+  for (const location of ['http://www.example.org/robots.txt', 'https://127.0.0.1/robots.txt']) {
+    await assert.rejects(
+      robots({ 'https://feed.example.org/robots.txt': moved(location) }),
+      /redirect could not be followed safely/,
+    )
   }
+})
+
+test('rejects IP literals and non-public resolved addresses', () => {
+  const rules = [{ host: '127.0.0.1', path: /^\// }]
+  assert.equal(allowedUrl('https://127.0.0.1/', rules), undefined)
+  for (const address of [
+    '127.0.0.1',
+    '10.1.2.3',
+    '169.254.169.254',
+    '192.168.1.1',
+    '::1',
+    'fd00::1',
+    '::ffff:10.0.0.1',
+  ])
+    assert.equal(isPublicAddress(address), false, address)
+  for (const address of ['104.16.0.1', '2606:4700::1']) assert.equal(isPublicAddress(address), true, address)
 })

@@ -33,13 +33,7 @@ function inline(text: string, key: string): ReactNode[] {
           {match[1]}
         </Link>,
       )
-    else if (match[2].startsWith('https://'))
-      parts.push(
-        <a key={`${key}-${match.index}`} href={match[2]} target="_blank" rel="noopener noreferrer">
-          {match[1]}
-          <span className="sr-only"> in a new tab</span>
-        </a>,
-      )
+    // Only catalogue links are rendered; listing text could steer the model toward other URLs.
     else parts.push(match[1])
     last = match.index + match[0].length
   }

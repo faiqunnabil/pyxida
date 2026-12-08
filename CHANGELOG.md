@@ -6,6 +6,11 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- An Ask Pyxida assistant that answers from the current catalogue through OpenRouter tool calls.
+- AI extraction of open calls from official programme pages, published only after quote, date, and link checks.
+- AI review of verified listings for closure notices and fee requests, with summaries and quoted employment types.
+- Weekly AI web search for new official sources, with a `npm run sources` command to approve or reject them.
+- Kalibrr, CTFtime, and confs.tech feeds, plus job boards from 22 more employers.
 - Official Indonesian competition sources for software development, competitive programming, and networking.
 - Indonesian research calls in Other Opportunities.
 - A dedicated Competitions category that preserves existing listing URLs.
@@ -20,3 +25,12 @@ All notable changes to this project will be documented here. The format follows 
 ### Changed
 
 - Use English throughout the catalogue and keep redirects for the previous page URLs.
+
+### Fixed
+
+- Treat `robots.txt` client errors as unrestricted and follow its redirects, as RFC 9309 describes, which restores the Ashby boards.
+
+### Security
+
+- The crawler connects only to public IP addresses and validates every redirect, including `robots.txt` redirects.
+- The assistant renders only links to catalogue pages.

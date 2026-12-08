@@ -4,7 +4,7 @@ Pyxida is a local English-language catalogue of verified opportunities. It cover
 
 ## Run locally
 
-Install Docker Desktop or another Docker Engine with Compose v2. In PowerShell, copy the example configuration and set a unique local database password in `.env`.
+Install Docker Desktop or another Docker Engine with Compose v2. In PowerShell, copy the example configuration and set a unique local database password in `.env`. Add an [OpenRouter API key](https://openrouter.ai/keys) as `OPENROUTER_API_KEY` to turn on the AI features described below; without it, Pyxida runs with rule-based verification only.
 
 ```powershell
 Copy-Item .env.example .env
@@ -19,7 +19,7 @@ Check a crawl manually with `docker compose run --rm worker npm run crawl`. Logs
 
 ## Development
 
-Use Node.js 24 and run `npm ci`, then `npm run check` for lint, formatting, type checks, and tests. `npm run build` prepares the standalone web server. Enable the repository's local pre-commit hook with `git config core.hooksPath .githooks`. Run `npm audit` from the project directory to check advisories against the lockfile.
+Use Node.js 24 and run `npm ci`, then `npm run check` for lint, formatting, type checks, and tests. Manage sources found by AI search with `npm run sources -- list pending`, `npm run sources -- approve <url>`, `npm run sources -- reject <url>`, or run a search now with `npm run sources -- discover`. `npm run build` prepares the standalone web server. Enable the repository's local pre-commit hook with `git config core.hooksPath .githooks`. Run `npm audit` from the project directory to check advisories against the lockfile.
 
 ## Architecture
 
@@ -33,4 +33,17 @@ Other Opportunities includes research calls from Universitas Andalas and Univers
 
 Competitions tracks Techcomfest Web Application, Tech League Software Development, Makassar Hackathon, the ICPC Indonesia National Contest, and UGM’s National Networking Competition. The worker checks each organizer’s published registration window and signup route. The Makassar adapter reads the public event schedule embedded in the site’s JavaScript asset as text.
 
-The worker uses HTTP and explicit rules for verification and classification. It does not call Gemini, OpenRouter, or other model APIs. It matches publishing records and application paths, checks status and deadlines, and records evidence for each opportunity. See the [verification page](http://localhost:3000/verification) for source examples and the latest run. If a job lacks a supported discipline or verifiable employment type, it stays out of the catalogue. Unknown work mode stays unclassified.
+Structured feeds add Indonesian roles from Kalibrr, open capture-the-flag contests from CTFtime, and conference calls for papers from the confs.tech dataset. Job boards now cover 35 employers on Greenhouse, Lever, Ashby, and SmartRecruiters, plus Amazon's own board. SmartRecruiters disallows crawlers in its API `robots.txt`, so the Grab and Ubisoft adapters currently return nothing.
+
+The crawler only connects to public addresses. It rejects IP literals, checks every DNS answer at connect time, and validates each `robots.txt` redirect.
+
+The worker uses HTTP and explicit rules for verification and classification. It matches publishing records and application paths, checks status and deadlines, and records evidence for each opportunity. See the [verification page](http://localhost:3000/verification) for source examples and the latest run. If a job lacks a supported discipline or verifiable employment type, it stays out of the catalogue. Unknown work mode stays unclassified.
+
+## AI features
+
+Pyxida calls models through [OpenRouter](https://openrouter.ai/). `OPENROUTER_MODEL` defaults to `anthropic/claude-haiku-5.5`, which supports structured output, tool calling, and web search at a low per-token price. Responses are cached in PostgreSQL for 30 days, so unchanged pages are not sent again.
+
+- **Official page extraction.** For programme sites without a feed, such as Chevening, Fulbright Indonesia, Outreachy, and Google Summer of Code, the model picks listing links by number and quotes the deadline sentence. The worker publishes a call only if the quote appears word for word on the page, the parsed date matches, and the application link is one the page offers on the organizer's domain or an official form host.
+- **Listing review.** Each verified listing is checked for closure notices and fee requests, and gets a short summary when the source has none. A listing is dropped only when the model quotes the sentence that proves it. Jobs whose board omits the employment type are kept only when the model quotes a phrase that the rule-based classifier agrees with.
+- **Source discovery.** Once a week the worker asks the model to search the web for official pages in each category. Sites on restricted institutional registries such as `.ac.id`, `.go.id`, `.edu`, and `.gov` are crawled automatically; others wait for approval with `npm run sources`.
+- **Assistant.** The [Ask Pyxida page](http://localhost:3000/assistant) answers questions through tool calls over the current catalogue and links each opportunity it mentions. It is limited to 30 requests per five minutes per server.

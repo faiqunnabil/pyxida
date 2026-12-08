@@ -1,13 +1,14 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { crawlIntervalMinutes } from '../src/server/crawl-config'
 import { closeDatabase, database, replaceSource } from '../src/server/db'
+import { feedSources } from '../src/server/feeds'
 import { createCrawler, CrawlError } from '../src/server/http'
 import { jobSources } from '../src/server/jobs'
 import { programSources } from '../src/server/programs'
 import { verify } from '../src/server/verify'
 import type { Opportunity } from '../src/opportunity'
 
-const sources = [...jobSources, ...programSources]
+const sources = [...jobSources, ...feedSources, ...programSources]
 const watch = process.argv.includes('--watch')
 const interval = crawlIntervalMinutes()
 const shutdown = new AbortController()

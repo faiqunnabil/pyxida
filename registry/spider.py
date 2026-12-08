@@ -1,11 +1,16 @@
 """Build Pyxida's job-board registry with a polite Scrapling spider.
 
-Usage: uv run python spider.py [output.json]
+Usage: uv run python spider.py [--watch] [output.json]
+
+The output defaults to $BOARD_REGISTRY_PATH, then to src/server/boards.json. With --watch it rebuilds
+every $REGISTRY_INTERVAL_DAYS days (default 7).
 """
 
 import json
 import logging
+import os
 import sys
+import time
 from pathlib import Path
 
 from scrapling.fetchers import FetcherSession
@@ -26,6 +31,7 @@ DEFAULT_OUTPUT = HERE.parent / "src" / "server" / "boards.json"
 USER_AGENT = "PyxidaBot/0.1 (+https://github.com/faiqunnabil/pyxida)"
 RAW = "https://raw.githubusercontent.com"
 MAX_KALIBRR_RESULTS = 1000
+MIN_KEPT_SHARE = 0.5
 SEEDS = [
     f"{RAW}/SimplifyJobs/Summer2026-Internships/dev/.github/scripts/listings.json",
     f"{RAW}/SimplifyJobs/New-Grad-Positions/dev/.github/scripts/listings.json",
@@ -97,16 +103,61 @@ class BoardSpider(Spider):
         return response.status == 429 or response.status >= 500
 
 
-def write_registry(items: list[dict], output: Path) -> int:
+class RegistryShrankError(Exception):
+    pass
+
+
+def _board_count(path: Path) -> int:
+    try:
+        rows = json.loads(path.read_text(encoding="utf8"))
+    except (OSError, ValueError):
+        return 0
+    return len(rows) if isinstance(rows, list) else 0
+
+
+def write_registry(items: list[dict], output: Path) -> list[dict]:
+    """Atomically replace the registry, unless the new crawl found under half the boards it already lists."""
     boards = {(item["ats"], item["board"].lower()): item for item in items}
     ordered = sorted(boards.values(), key=lambda item: (item["ats"], item["board"].lower()))
-    output.write_text(json.dumps(ordered, indent=1, ensure_ascii=False) + "\n", encoding="utf8")
-    return len(ordered)
+    previous = _board_count(output)
+    if len(ordered) < previous * MIN_KEPT_SHARE:
+        raise RegistryShrankError(f"found {len(ordered)} boards, keeping the existing {previous}")
+    staging = output.with_name(f"{output.name}.tmp")
+    staging.write_text(json.dumps(ordered, indent=1, ensure_ascii=False) + "\n", encoding="utf8")
+    os.replace(staging, output)
+    return ordered
+
+
+def build(output: Path) -> dict:
+    result = BoardSpider().start()
+    boards = write_registry(list(result.items), output)
+    return {
+        "event": "registry_built",
+        "boards": len(boards),
+        "indonesia": sum(board["indonesia"] for board in boards),
+        "requests": result.stats.requests_count,
+    }
+
+
+def main(argv: list[str]) -> int:
+    watch = "--watch" in argv
+    paths = [arg for arg in argv if not arg.startswith("--")]
+    output = Path(paths[0] if paths else os.environ.get("BOARD_REGISTRY_PATH") or DEFAULT_OUTPUT)
+    days = float(os.environ.get("REGISTRY_INTERVAL_DAYS", "7"))
+    if watch and not 1 <= days <= 30:
+        print("REGISTRY_INTERVAL_DAYS must be from 1 to 30.", file=sys.stderr)
+        return 2
+    while True:
+        try:
+            print(json.dumps(build(output)), flush=True)
+        except Exception as error:
+            print(json.dumps({"event": "registry_failed", "reason": str(error)}), file=sys.stderr, flush=True)
+            if not watch:
+                return 1
+        if not watch:
+            return 0
+        time.sleep(days * 86_400)
 
 
 if __name__ == "__main__":
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_OUTPUT
-    result = BoardSpider().start()
-    count = write_registry(list(result.items), output)
-    indonesian = sum(item["indonesia"] for item in result.items)
-    print(json.dumps({"boards": count, "indonesia": indonesian, "requests": result.stats.requests_count}))
+    sys.exit(main(sys.argv[1:]))

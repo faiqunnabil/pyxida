@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { allowedUrl } from '../src/server/http'
+import { allowedUrl, createCrawler } from '../src/server/http'
 import { classifyEmployment, classifyField, classifyWorkMode } from '../src/server/classification'
 import type { Crawler, Page } from '../src/server/http'
 import { deadlineFrom } from '../src/server/programs'
@@ -157,4 +157,23 @@ test('publishes scholarships, fellowships, and workshops under separate categori
     categories,
   )
   assert.equal(new Set(listings.map((listing) => listing.id)).size, categories.length)
+})
+
+test('treats a robots.txt client error as unrestricted and a server error as unavailable', async () => {
+  const original = globalThis.fetch
+  const rules = [{ host: 'feed.example.org', path: /^\/jobs$/ }]
+  try {
+    for (const [status, expected] of [
+      [401, 'ok'],
+      [503, 'robots.txt HTTP 503'],
+    ] as const) {
+      globalThis.fetch = async (input) =>
+        String(input).endsWith('/robots.txt') ? new Response('', { status }) : new Response('ok')
+      const page = createCrawler().get('https://feed.example.org/jobs', rules)
+      if (expected === 'ok') assert.equal((await page).body, 'ok')
+      else await assert.rejects(page, new RegExp(expected))
+    }
+  } finally {
+    globalThis.fetch = original
+  }
 })

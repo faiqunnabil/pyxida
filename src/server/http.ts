@@ -75,7 +75,9 @@ export function createCrawler() {
     const result = request(robotsUrl).then(async (response) => {
       if (response.ok) return robotsParser(robotsUrl.href, await body(response))
       await response.body?.cancel()
-      if (response.status === 404 || response.status === 410) return robotsParser(robotsUrl.href, '')
+      // RFC 9309: a 4xx other than 429 means no crawl restrictions apply.
+      if (response.status >= 400 && response.status < 500 && response.status !== 429)
+        return robotsParser(robotsUrl.href, '')
       throw new CrawlError(`robots.txt HTTP ${response.status}`)
     })
     robotCache.set(url.origin, result)

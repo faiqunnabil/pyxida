@@ -1,0 +1,112 @@
+import { setTimeout as wait } from 'node:timers/promises'
+import { crawlIntervalMinutes } from '../src/server/crawl-config'
+import { closeDatabase, database, replaceSource } from '../src/server/db'
+import { createCrawler, CrawlError } from '../src/server/http'
+import { jobSources } from '../src/server/jobs'
+import { programSources } from '../src/server/programs'
+import { verify } from '../src/server/verify'
+import type { Opportunity } from '../src/opportunity'
+
+const sources = [...jobSources, ...programSources]
+const watch = process.argv.includes('--watch')
+const interval = crawlIntervalMinutes()
+const shutdown = new AbortController()
+const stop = () => shutdown.abort()
+process.once('SIGINT', stop)
+process.once('SIGTERM', stop)
+
+async function crawl() {
+  const client = await database().connect()
+  try {
+    const lock = await client.query<{ acquired: boolean }>('SELECT pg_try_advisory_lock(483219764) AS acquired')
+    if (!lock.rows[0].acquired) {
+      console.log('Another worker is checking the sources.')
+      return
+    }
+
+    const crawler = createCrawler()
+    const summary = []
+    for (let start = 0; start < sources.length && !shutdown.signal.aborted; start += 4) {
+      const scans = await Promise.all(
+        sources.slice(start, start + 4).map(async (source) => {
+          const rejected: Record<string, number> = {}
+          try {
+            const candidates = await source.discover(crawler)
+            const verified: Opportunity[] = []
+            for (let index = 0; index < candidates.length; index += 6) {
+              await Promise.all(
+                candidates.slice(index, index + 6).map(async (candidate) => {
+                  try {
+                    verified.push(await verify(candidate, crawler))
+                  } catch (error) {
+                    const reason = error instanceof CrawlError ? error.reason : 'response could not be processed'
+                    rejected[reason] = (rejected[reason] ?? 0) + 1
+                  }
+                }),
+              )
+            }
+            return {
+              source: source.key,
+              status: 'ok' as const,
+              discovered: candidates.length,
+              verified,
+              rejected,
+              error: undefined,
+            }
+          } catch (error) {
+            return {
+              source: source.key,
+              status: 'unavailable' as const,
+              discovered: 0,
+              verified: [],
+              rejected,
+              error:
+                error instanceof CrawlError
+                  ? error.reason
+                  : error instanceof Error
+                    ? error.message
+                    : 'source could not be processed',
+            }
+          }
+        }),
+      )
+
+      for (const scan of scans) {
+        await replaceSource(client, scan.source, scan.verified)
+        const result = { ...scan, verified: scan.verified.length }
+        summary.push(result)
+        console.log(JSON.stringify(result))
+      }
+    }
+    await client.query('INSERT INTO verification_runs (sources_ok, summary) VALUES ($1, $2::jsonb)', [
+      summary.filter((item) => item.status === 'ok').length,
+      JSON.stringify(summary),
+    ])
+    if (summary.length && summary.every((item) => item.status === 'unavailable'))
+      throw new Error('No sources could be reached or processed.')
+  } finally {
+    try {
+      await client.query('SELECT pg_advisory_unlock(483219764)')
+    } finally {
+      client.release()
+    }
+  }
+}
+
+try {
+  if (watch && (!Number.isInteger(interval) || interval < 30 || interval > 720))
+    throw new Error('CRAWL_INTERVAL_MINUTES must be an integer from 30 to 720.')
+  do {
+    try {
+      await crawl()
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : error)
+      if (!watch) process.exitCode = 1
+    }
+    if (watch && !shutdown.signal.aborted) {
+      await wait(interval * 60_000, undefined, { signal: shutdown.signal }).catch(() => undefined)
+    }
+  } while (watch && !shutdown.signal.aborted)
+} finally {
+  await closeDatabase()
+}

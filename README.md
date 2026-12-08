@@ -33,7 +33,7 @@ Other Opportunities includes research calls from Universitas Andalas and Univers
 
 Competitions tracks Techcomfest Web Application, Tech League Software Development, Makassar Hackathon, the ICPC Indonesia National Contest, and UGM’s National Networking Competition. The worker checks each organizer’s published registration window and signup route. The Makassar adapter reads the public event schedule embedded in the site’s JavaScript asset as text.
 
-Structured feeds add Indonesian roles from Kalibrr, open capture-the-flag contests from CTFtime, and conference calls for papers from the confs.tech dataset. Job boards now cover 35 employers on Greenhouse, Lever, Ashby, and SmartRecruiters, plus Amazon's own board. SmartRecruiters disallows crawlers in its API `robots.txt`, so the Grab and Ubisoft adapters currently return nothing.
+Structured feeds add Indonesian roles from Kalibrr, open capture-the-flag contests from CTFtime, and conference calls for papers from the confs.tech dataset. Job boards cover 33 employers on Greenhouse, Lever, and Ashby. SmartRecruiters and Amazon were dropped because `robots.txt` disallows crawling their API or application sign-in pages. Within each board's cap, jobs with a stated employment type come first, so the AI quota is spent only on the remainder.
 
 The crawler only connects to public addresses. It rejects IP literals, checks every DNS answer at connect time, and validates each `robots.txt` redirect.
 

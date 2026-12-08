@@ -3,6 +3,7 @@ import { load } from 'cheerio'
 import { evidenceLabel, isJobCategory } from '../opportunity'
 import type { Category, Field, Opportunity, Region, WorkMode } from '../opportunity'
 import { allowedUrl, CrawlError } from './http'
+import { normalized, words } from './text'
 import type { Crawler, Page, UrlRule } from './http'
 
 export type Proof = {
@@ -36,14 +37,7 @@ export type Candidate = {
   needsEmployment?: boolean
 }
 
-export const normalized = (value: string) =>
-  value
-    .normalize('NFKD')
-    .toLowerCase()
-    .replace(/\p{M}/gu, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
-export const words = (value: string) => value.replace(/\s+/g, ' ').trim()
+export { normalized, words } from './text'
 export const isInternship = (value: string) =>
   /\b(intern(?:ship|ships)?|student trainee|magang|praktek kerja|praktik kerja)\b/i.test(value)
 const closed =

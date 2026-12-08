@@ -19,15 +19,33 @@ type Request = {
   temperature?: number
 }
 
-export const defaultModel = 'anthropic/claude-haiku-5.5'
+export const defaultModel = 'nvidia/nemotron-3.5-super-vl:free'
 const endpoint = 'https://openrouter.ai/api/v1/chat/completions'
 const maxConcurrent = 4
+const freeRequestsPerMinute = 20
 
 export class LlmError extends Error {}
 
 export function llmConfig() {
   const key = process.env.OPENROUTER_API_KEY?.trim()
   return key ? { key, model: process.env.OPENROUTER_MODEL?.trim() || defaultModel } : undefined
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const freeStarts: number[] = []
+async function freeSlot() {
+  const now = Date.now()
+  while (freeStarts.length && freeStarts[0] <= now - 60_000) freeStarts.shift()
+  const at = Math.max(now, (freeStarts.at(-freeRequestsPerMinute) ?? -Infinity) + 60_000)
+  freeStarts.push(at)
+  if (at > now) await sleep(at - now)
+}
+
+let freeQuotaResetsAt = 0
+function nextUtcMidnight() {
+  const date = new Date()
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1)
 }
 
 let active = 0
@@ -68,10 +86,13 @@ const reply = z.object({
 export async function chat(request: Request, fetcher: LlmFetch = fetch) {
   const config = llmConfig()
   if (!config) throw new LlmError('OpenRouter is not configured')
+  const free = config.model.endsWith(':free')
   return limited(async () => {
     let failure = new LlmError('OpenRouter request failed')
     for (let attempt = 0; attempt < 3; attempt++) {
-      if (attempt) await new Promise((resolve) => setTimeout(resolve, 1_000 * 2 ** (attempt - 1)))
+      if (attempt) await sleep(1_000 * 2 ** (attempt - 1))
+      if (free && Date.now() < freeQuotaResetsAt) throw new LlmError('OpenRouter free-model daily limit reached')
+      if (free) await freeSlot()
       let response: Response
       try {
         response = await fetcher(endpoint, {
@@ -89,7 +110,12 @@ export async function chat(request: Request, fetcher: LlmFetch = fetch) {
         if (!parsed.success) throw new LlmError('OpenRouter returned an unexpected response')
         return { message: parsed.data.choices[0].message, model: parsed.data.model || config.model }
       }
-      await response.body?.cancel()
+      const body = await response.text().catch(() => '')
+      // Failed calls still count toward the free daily quota, so stop calling until it resets.
+      if (response.status === 429 && /per-day/i.test(body)) {
+        freeQuotaResetsAt = Number(response.headers.get('x-ratelimit-reset')) || nextUtcMidnight()
+        throw new LlmError('OpenRouter free-model daily limit reached')
+      }
       failure = new LlmError(`OpenRouter HTTP ${response.status}`)
       if (response.status !== 429 && response.status < 500) break
     }

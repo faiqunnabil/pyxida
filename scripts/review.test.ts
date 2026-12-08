@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
 import type { Opportunity } from '../src/opportunity'
+import { defaultModel } from '../src/server/llm'
 import type { LlmFetch } from '../src/server/llm'
 import { review } from '../src/server/review'
 
@@ -69,7 +70,7 @@ test('fills an unlabelled job only from phrases quoted verbatim in the listing',
   assert.equal(confirmed.subtype, 'Contract')
   assert.equal(confirmed.workMode, 'hybrid')
   assert.equal(confirmed.description, 'A contract backend role in Jakarta building APIs.')
-  assert.equal(confirmed.review?.model, 'anthropic/claude-haiku-5.5')
+  assert.equal(confirmed.review?.model, defaultModel)
 
   const invented = fakeOpenRouter(verdict({ employmentQuote: 'permanent position', employment: 'full-time' }))
   await assert.rejects(review(job, listing, { needsEmployment: true, fetcher: invented.fetcher }), /employment type/)

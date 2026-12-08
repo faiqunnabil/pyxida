@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
 import { z } from 'zod'
-import { LlmError, structured } from '../src/server/llm'
+import { defaultModel, LlmError, structured } from '../src/server/llm'
 import type { LlmCache, LlmFetch } from '../src/server/llm'
 
 const completion = (content: string, status = 200) =>
@@ -52,7 +52,7 @@ test('requests strict JSON output, retries rate limits, and caches the validated
   assert.equal(cache.size(), 1)
   assert.equal(calls[1].url, 'https://openrouter.ai/api/v1/chat/completions')
   assert.equal(calls[1].headers.get('authorization'), 'Bearer test-key')
-  assert.equal(calls[1].body.model, 'anthropic/claude-haiku-5.5')
+  assert.equal(calls[1].body.model, defaultModel)
   assert.deepEqual((calls[1].body.response_format as { type: string }).type, 'json_schema')
 })
 
@@ -63,4 +63,17 @@ test('fails fast on client errors and rejects output outside the schema', async 
   assert.equal(denied.calls.length, 1)
   const wrong = fakeOpenRouter(completion('{"town":"Bandung"}'))
   await assert.rejects(structured({ name: 'city', schema: answer, messages, fetcher: wrong.fetcher }), LlmError)
+})
+
+test('stops calling a free model once its daily quota is spent', async () => {
+  const messages = [{ role: 'user' as const, content: 'Where?' }]
+  const spent = fakeOpenRouter(
+    new Response('{"error":{"message":"Rate limit exceeded: free-models-per-day"}}', {
+      status: 429,
+      headers: { 'X-RateLimit-Reset': String(Date.now() + 60_000) },
+    }),
+  )
+  await assert.rejects(structured({ name: 'city', schema: answer, messages, fetcher: spent.fetcher }), /daily limit/)
+  await assert.rejects(structured({ name: 'town', schema: answer, messages, fetcher: spent.fetcher }), /daily limit/)
+  assert.equal(spent.calls.length, 1)
 })

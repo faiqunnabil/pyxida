@@ -1,0 +1,74 @@
+name: pyxida
+
+x-database-env: &database-env
+  PGHOST: db
+  PGDATABASE: pyxida
+  PGUSER: pyxida
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: pyxida
+      POSTGRES_USER: pyxida
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - catalog-db:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U pyxida -d pyxida]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  migrate:
+    build:
+      context: .
+      target: worker
+    environment: *database-env
+    command: [npm, run, 'db:migrate']
+    depends_on:
+      db:
+        condition: service_healthy
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      <<: *database-env
+      CRAWL_INTERVAL_MINUTES: ${CRAWL_INTERVAL_MINUTES:-180}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 45s
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      <<: *database-env
+      CRAWL_INTERVAL_MINUTES: ${CRAWL_INTERVAL_MINUTES:-180}
+      NITRO_HOST: 0.0.0.0
+      NITRO_PORT: 3000
+    ports:
+      - '127.0.0.1:${PYXIDA_PORT:-3000}:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3000/', { signal: AbortSignal.timeout(3000) }).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    init: true
+    restart: unless-stopped
+volumes:
+  catalog-db:

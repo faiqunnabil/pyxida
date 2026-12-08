@@ -153,6 +153,9 @@ export function createCrawler(fetcher: Fetcher = publicFetch) {
         if (redirects.includes(response.status)) {
           const location = response.headers.get('location')
           await response.body?.cancel()
+          const next = location ? URL.parse(location, target) : null
+          // A same-host downgrade to HTTP means the site serves no robots.txt over HTTPS; it is not followed.
+          if (next?.protocol === 'http:' && next.hostname === target.hostname) return robotsParser(robotsUrl.href, '')
           target = location ? safeUrl(location, target) : undefined
           continue
         }

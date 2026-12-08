@@ -177,6 +177,10 @@ test('follows robots.txt redirects, treats client errors as unrestricted and ser
     }),
     /blocked by robots/,
   )
+  assert.equal(
+    (await robots({ 'https://feed.example.org/robots.txt': moved('http://feed.example.org/admission/') })).body,
+    'ok',
+  )
   for (const location of ['http://www.example.org/robots.txt', 'https://127.0.0.1/robots.txt']) {
     await assert.rejects(
       robots({ 'https://feed.example.org/robots.txt': moved(location) }),

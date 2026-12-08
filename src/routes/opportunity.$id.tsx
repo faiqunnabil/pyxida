@@ -94,6 +94,20 @@ function OpportunityDetail() {
               </li>
             ))}
           </ul>
+          {item.review && (
+            <section className="review-notes" aria-labelledby="review-title">
+              <h3 id="review-title">AI review</h3>
+              <p>
+                {item.review.model} read the listing on{' '}
+                <time dateTime={item.review.checkedAt}>{dateLabel(item.review.checkedAt, true)}</time> Jakarta time.
+              </p>
+              <ul>
+                {item.review.notes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </section>
+          )}
           <Link to="/verification">Read the verification method</Link>
         </aside>
       </div>

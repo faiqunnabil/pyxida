@@ -94,15 +94,23 @@ function Root() {
             <nav className="primary-nav" aria-label="Opportunity categories">
               <CategoryLinks />
             </nav>
-            <Link className="method-link" to="/verification">
-              Sources and verification
-            </Link>
+            <div className="header-links">
+              <Link className="method-link" to="/assistant">
+                Ask Pyxida
+              </Link>
+              <Link className="method-link" to="/verification">
+                Sources and verification
+              </Link>
+            </div>
             <details className="mobile-menu" key={pathname}>
               <summary onKeyDown={closeOnEscape}>
                 Browse <ChevronDown size={17} aria-hidden="true" />
               </summary>
               <nav aria-label="Opportunity categories">
                 <CategoryLinks mobile />
+                <Link to="/assistant" onClick={closeOnCurrentLink} onKeyDown={closeOnEscape}>
+                  Ask Pyxida
+                </Link>
                 <Link to="/verification" onClick={closeOnCurrentLink} onKeyDown={closeOnEscape}>
                   Sources and verification
                 </Link>

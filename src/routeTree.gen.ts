@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SectionRouteImport } from './routes/$section'
+import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as VerifikasiRouteImport } from './routes/verifikasi'
 import { Route as OpportunityIdRouteImport } from './routes/opportunity.$id'
@@ -24,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const SectionRoute = SectionRouteImport.update({
   id: '/$section',
   path: '/$section',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssistantRoute = AssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerificationRoute = VerificationRouteImport.update({
@@ -50,6 +56,7 @@ const PeluangIdRoute = PeluangIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$section': typeof SectionRoute
+  '/assistant': typeof AssistantRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
   '/opportunity/$id': typeof OpportunityIdRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$section': typeof SectionRoute
+  '/assistant': typeof AssistantRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
   '/opportunity/$id': typeof OpportunityIdRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$section': typeof SectionRoute
+  '/assistant': typeof AssistantRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
   '/opportunity/$id': typeof OpportunityIdRoute
@@ -77,6 +86,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$section'
+    | '/assistant'
     | '/verification'
     | '/verifikasi'
     | '/opportunity/$id'
@@ -85,6 +95,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$section'
+    | '/assistant'
     | '/verification'
     | '/verifikasi'
     | '/opportunity/$id'
@@ -93,6 +104,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$section'
+    | '/assistant'
     | '/verification'
     | '/verifikasi'
     | '/opportunity/$id'
@@ -102,6 +114,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SectionRoute: typeof SectionRoute
+  AssistantRoute: typeof AssistantRoute
   VerificationRoute: typeof VerificationRoute
   VerifikasiRoute: typeof VerifikasiRoute
   OpportunityIdRoute: typeof OpportunityIdRoute
@@ -122,6 +135,13 @@ declare module '@tanstack/react-router' {
       path: '/$section'
       fullPath: '/$section'
       preLoaderRoute: typeof SectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assistant': {
+      id: '/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verification': {
@@ -158,6 +178,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SectionRoute: SectionRoute,
+  AssistantRoute: AssistantRoute,
   VerificationRoute: VerificationRoute,
   VerifikasiRoute: VerifikasiRoute,
   OpportunityIdRoute: OpportunityIdRoute,

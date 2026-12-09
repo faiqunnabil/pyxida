@@ -24,7 +24,9 @@ TECH_ROLE = re.compile(
     r"devops|devsecops|site reliability|sre|cloud|infrastructure|platform engineer\w*|kubernetes|"
     r"network\w*|embedded|firmware|iot|2d (?:artist|animator|illustrator)|programmer|"
     r"(?:qa|test|quality assurance|mobile|android|ios) engineer|tester|sdet|"
-    r"system administrator|sysadmin)\b",
+    r"system administrator|sysadmin|ui ?/ ?ux|ux|ui designer|product designer|user experience|"
+    r"product (?:manager|owner)|(?:technical|it|software) project manager|scrum master|"
+    r"flutter|react native|kotlin|swift)\b",
     re.I,
 )
 INDONESIA = re.compile(
@@ -56,6 +58,10 @@ KALIBRR_QUERIES = (
     "embedded",
     "firmware",
     "2d artist",
+    "ui ux designer",
+    "product manager",
+    "it project manager",
+    "flutter developer",
     "magang it",
     "intern developer",
 )

@@ -11,11 +11,9 @@ import {
   workModeInfo,
   workModes,
 } from '../opportunity'
-import type { Category, Field, Listing, ListingCatalog, Region, WorkMode } from '../opportunity'
-
-const pageSize = 15
-const deadlineWindows = { any: 'Any deadline', '7': 'Closing within 7 days', '30': 'Closing within 30 days' }
-type DeadlineWindow = keyof typeof deadlineWindows
+import type { Category, Field, Listing, Region } from '../opportunity'
+import { deadlineWindows, pageSize, type ListingSearch } from '../listing-search'
+import type { ListingPage } from '../server/db'
 
 export function dateLabel(value: string, withTime = false) {
   return new Intl.DateTimeFormat('en-GB', {
@@ -114,43 +112,46 @@ function Featured({ items, category }: { items: Listing[]; category?: Category }
   )
 }
 
-export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; category?: Category }) {
-  const [query, setQuery] = useState('')
-  const [region, setRegion] = useState<Region | 'all'>('all')
-  const [sort, setSort] = useState('recent')
-  const [limit, setLimit] = useState(pageSize)
-  const [field, setField] = useState<Field | 'all'>('all')
-  const [mode, setMode] = useState<WorkMode | 'all'>('all')
-  const [due, setDue] = useState<DeadlineWindow>('any')
+export function CatalogScreen({
+  page,
+  search,
+  onSearch,
+  category,
+}: {
+  page: ListingPage
+  search: ListingSearch
+  onSearch: (search: ListingSearch) => void
+  category?: Category
+}) {
+  const [query, setQuery] = useState(search.q ?? '')
   const [now] = useState(() => Date.now())
   const searchInput = useRef<HTMLInputElement>(null)
   const results = useRef<HTMLUListElement>(null)
   const router = useRouter()
-  const base = catalog.items.filter((item) => !category || item.category === category)
+  const limit = search.limit ?? pageSize
   const showWorkModes = category === 'internship' || category === 'full-time' || category === 'contract'
-  const term = query.toLocaleLowerCase('en').trim()
-  const narrowed = base.filter(
-    (item) =>
-      (field === 'all' || item.field === field) &&
-      (!term ||
-        `${item.title} ${item.organization} ${item.location} ${item.description} ${item.subtype} ${item.field ? fieldInfo[item.field] : ''}`
-          .toLocaleLowerCase('en')
-          .includes(term)),
-  )
-  const matching = narrowed.filter((item) => region === 'all' || item.region === region)
-  const dueBy = due === 'any' ? Infinity : now + Number(due) * 86_400_000
-  const filtered = matching.filter(
-    (item) =>
-      (mode === 'all' || item.workMode === mode) &&
-      (dueBy === Infinity || (item.deadline !== null && Date.parse(item.deadline) <= dueBy)),
-  )
-  const displayed =
-    sort === 'deadline'
-      ? [...filtered].sort((left, right) => (left.deadline ?? '9999').localeCompare(right.deadline ?? '9999'))
-      : sort === 'newest'
-        ? [...filtered].sort((left, right) => (right.firstSeenAt ?? '').localeCompare(left.firstSeenAt ?? ''))
-        : filtered
-  const hasFilters = Boolean(term || region !== 'all' || field !== 'all' || mode !== 'all' || due !== 'any')
+  const hasFilters = Boolean(search.q || search.region || search.field || search.mode || search.due)
+  const latest = useRef(search)
+  const go = (next: ListingSearch) => {
+    latest.current = next
+    onSearch(next)
+  }
+  const update = (patch: Partial<ListingSearch>) =>
+    go({ ...latest.current, q: query.trim() || undefined, limit: undefined, ...patch })
+
+  useEffect(() => {
+    latest.current = search
+  }, [search])
+
+  useEffect(() => {
+    const q = query.trim() || undefined
+    if (q === latest.current.q) return
+    const timer = setTimeout(() => {
+      latest.current = { ...latest.current, q, limit: undefined }
+      onSearch(latest.current)
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [query, onSearch])
 
   useEffect(() => {
     if (limit > pageSize) results.current?.children[limit - pageSize]?.querySelector<HTMLAnchorElement>('a')?.focus()
@@ -158,11 +159,7 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
 
   function clearFilters() {
     setQuery('')
-    setRegion('all')
-    setField('all')
-    setMode('all')
-    setDue('any')
-    setLimit(pageSize)
+    go({ sort: latest.current.sort })
     searchInput.current?.focus()
   }
 
@@ -200,11 +197,10 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
 
         <div className="status-strip">
           <ShieldCheck size={18} aria-hidden="true" />
-          {catalog.lastRun ? (
+          {page.lastRun ? (
             <span>
-              Last checked{' '}
-              <time dateTime={new Date(catalog.lastRun).toISOString()}>{dateLabel(catalog.lastRun, true)}</time> Jakarta
-              time
+              Last checked <time dateTime={new Date(page.lastRun).toISOString()}>{dateLabel(page.lastRun, true)}</time>{' '}
+              Jakarta time
             </span>
           ) : (
             <span>Verification status</span>
@@ -224,8 +220,7 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
             <div className="section-heading results-heading">
               <h2 id="results-heading">{category ? 'Listings' : 'All opportunities'}</h2>
               <output>
-                {catalog.available &&
-                  `${displayed.length.toLocaleString('en-GB')} ${displayed.length === 1 ? 'result' : 'results'}`}
+                {page.available && `${page.total.toLocaleString('en-GB')} ${page.total === 1 ? 'result' : 'results'}`}
               </output>
             </div>
             <div className="search-field">
@@ -238,10 +233,7 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
                 ref={searchInput}
                 type="search"
                 value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value)
-                  setLimit(pageSize)
-                }}
+                onChange={(event) => setQuery(event.target.value)}
                 placeholder="Title, organization, or location"
               />
               {query && (
@@ -249,7 +241,6 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
                   type="button"
                   onClick={() => {
                     setQuery('')
-                    setLimit(pageSize)
                     searchInput.current?.focus()
                   }}
                   aria-label="Clear search"
@@ -261,25 +252,15 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
             <div className="filters">
               <fieldset className="filter-buttons">
                 <legend className="sr-only">Location</legend>
-                <button
-                  type="button"
-                  aria-pressed={region === 'all'}
-                  onClick={() => {
-                    setRegion('all')
-                    setLimit(pageSize)
-                  }}
-                >
+                <button type="button" aria-pressed={!search.region} onClick={() => update({ region: undefined })}>
                   All locations
                 </button>
                 {(Object.keys(regionInfo) as Region[]).map((value) => (
                   <button
                     key={value}
                     type="button"
-                    aria-pressed={region === value}
-                    onClick={() => {
-                      setRegion(value)
-                      setLimit(pageSize)
-                    }}
+                    aria-pressed={search.region === value}
+                    onClick={() => update({ region: value })}
                   >
                     {regionInfo[value]}
                   </button>
@@ -290,11 +271,10 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
                   <label className="sort">
                     <span className="sr-only">Filter by field</span>
                     <select
-                      value={field}
-                      onChange={(event) => {
-                        setField(event.target.value as Field | 'all')
-                        setLimit(pageSize)
-                      }}
+                      value={search.field ?? 'all'}
+                      onChange={(event) =>
+                        update({ field: event.target.value === 'all' ? undefined : (event.target.value as Field) })
+                      }
                     >
                       <option value="all">All fields</option>
                       {fields.map((value) => (
@@ -309,13 +289,13 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
                 <label className="sort">
                   <span className="sr-only">Filter by deadline</span>
                   <select
-                    value={due}
-                    onChange={(event) => {
-                      setDue(event.target.value as DeadlineWindow)
-                      setLimit(pageSize)
-                    }}
+                    value={search.due ?? 'any'}
+                    onChange={(event) =>
+                      update({ due: event.target.value === 'any' ? undefined : (Number(event.target.value) as 7 | 30) })
+                    }
                   >
-                    {(Object.keys(deadlineWindows) as DeadlineWindow[]).map((value) => (
+                    <option value="any">Any deadline</option>
+                    {([7, 30] as const).map((value) => (
                       <option key={value} value={value}>
                         {deadlineWindows[value]}
                       </option>
@@ -326,13 +306,15 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
                 <label className="sort">
                   <span className="sr-only">Sort listings</span>
                   <select
-                    value={sort}
-                    onChange={(event) => {
-                      setSort(event.target.value)
-                      setLimit(pageSize)
-                    }}
+                    value={search.sort ?? 'recent'}
+                    onChange={(event) =>
+                      update({
+                        sort:
+                          event.target.value === 'recent' ? undefined : (event.target.value as 'deadline' | 'newest'),
+                      })
+                    }
                   >
-                    <option value="recent">Recently checked</option>
+                    <option value="recent">{search.q ? 'Best match' : 'Recently checked'}</option>
                     <option value="deadline">Earliest deadline</option>
                     <option value="newest">Newest first</option>
                   </select>
@@ -348,38 +330,35 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
                     <button
                       key={value}
                       type="button"
-                      aria-pressed={mode === value}
-                      onClick={() => {
-                        setMode(value)
-                        setLimit(pageSize)
-                      }}
+                      aria-pressed={(search.mode ?? 'all') === value}
+                      onClick={() => update({ mode: value === 'all' ? undefined : value })}
                     >
                       {value === 'all' ? 'Any' : workModeInfo[value].name}
                     </button>
                   ))}
                 </fieldset>
-                {mode === 'remote' && (
+                {search.mode === 'remote' && (
                   <p className="mode-note">Check each role for country or time zone restrictions.</p>
                 )}
               </div>
             )}
-            {filtered.some((item) => item.featured) && (
+            {page.featured.length > 0 && (
               <a className="featured-jump" href="#featured">
                 Featured listings
               </a>
             )}
-            {displayed.length ? (
+            {page.items.length ? (
               <>
                 <ul className="result-list" ref={results}>
-                  {displayed.slice(0, limit).map((item) => (
+                  {page.items.map((item) => (
                     <ResultItem key={item.id} item={item} now={now} />
                   ))}
                 </ul>
-                {limit < displayed.length && (
+                {page.items.length < page.total && (
                   <button
                     className="button button-outline load-more"
                     type="button"
-                    onClick={() => setLimit((value) => value + pageSize)}
+                    onClick={() => go({ ...latest.current, limit: Math.min(limit + pageSize, 300) })}
                   >
                     Show more listings
                   </button>
@@ -388,25 +367,25 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
             ) : (
               <div className="empty-state" aria-live="polite">
                 <h3>
-                  {!catalog.available
+                  {!page.available
                     ? 'The catalogue is unavailable'
                     : hasFilters
                       ? 'No matching listings'
                       : 'No verified listings yet'}
                 </h3>
                 <p>
-                  {!catalog.available
+                  {!page.available
                     ? 'Try reloading the page.'
                     : hasFilters
                       ? 'Try a different search or clear one of the filters.'
                       : 'Listings appear once the source and application page pass verification.'}
                 </p>
-                {!catalog.available && (
+                {!page.available && (
                   <button className="button button-outline" type="button" onClick={() => void router.invalidate()}>
                     Reload catalogue
                   </button>
                 )}
-                {catalog.available && hasFilters && (
+                {page.available && hasFilters && (
                   <button className="button button-outline" type="button" onClick={clearFilters}>
                     Clear search and filters
                   </button>
@@ -414,7 +393,7 @@ export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; 
               </div>
             )}
           </section>
-          {catalog.available && <Featured items={filtered} category={category} />}
+          {page.available && <Featured items={page.featured} category={category} />}
         </div>
       </div>
     </main>

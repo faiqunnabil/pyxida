@@ -1,13 +1,15 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { assistantInput } from './assistant-input'
-import { companySlug, toListing, type ListingCatalog } from './opportunity'
+import { listingQuery } from './listing-search'
+import { companySlug, toListing } from './opportunity'
 
-export const getCatalog = createServerFn({ method: 'GET' }).handler(async (): Promise<ListingCatalog> => {
-  const { readCatalog } = await import('./server/db')
-  const catalog = await readCatalog()
-  return { ...catalog, items: catalog.items.map(toListing) }
-})
+export const getListings = createServerFn({ method: 'GET' })
+  .validator(listingQuery)
+  .handler(async ({ data }) => {
+    const { searchListings } = await import('./server/db')
+    return searchListings(data)
+  })
 
 export const getOpportunity = createServerFn({ method: 'GET' })
   .validator(z.object({ id: z.string().regex(/^[a-f0-9]{24}$/) }))

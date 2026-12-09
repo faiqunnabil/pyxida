@@ -6,6 +6,8 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- Catalogue search in PostgreSQL with weighted full-text ranking, typo tolerance through `pg_trgm`, and `"phrases"`, `-exclusions`, and `or`.
+- Search and filters are kept in the page URL, so a filtered view can be shared or bookmarked.
 - Organization pages at `/company/<name>` listing every open opportunity from that organization, linked from each listing.
 - Dark mode that follows the system setting, and short page and list transitions that stop when reduced motion is requested.
 - Playwright end-to-end tests in desktop and mobile Chromium, with axe WCAG 2 AA checks in light and dark mode, run in CI against a seeded database.
@@ -36,6 +38,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Changed
 
+- Catalogue pages load 15 listings at a time from the server instead of the whole catalogue, so the first page sends about 26 KB instead of 1.25 MB.
 - Listing pages fetch only their own listing from the server instead of the whole catalogue.
 - Catalogue pages receive only the fields the list shows, which cuts the page data by about 60%.
 - Default to the free `nvidia/nemotron-3.5-super-vl:free` model, pace requests to the free-tier limits, and use it only for jobs without a stated employment type.

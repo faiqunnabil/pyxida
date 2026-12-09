@@ -19,6 +19,35 @@ test('searches the catalogue and opens a listing with its application and calend
   )
 })
 
+test('matches words in any order, description text and small typos, and keeps the search in the URL', async ({
+  page,
+}) => {
+  const intern = page.getByRole('link', { name: 'Backend Engineering Intern' })
+  const search = page.getByPlaceholder('Title, organization, or location')
+  await page.goto('/')
+  for (const query of ['jakarta backend', 'warehouse robots', 'backnd']) {
+    await search.fill(query)
+    await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(query)
+    await expect(intern).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Nusantara Computing Scholarship' })).toHaveCount(0)
+  }
+  await page.reload()
+  await expect(search).toHaveValue('backnd')
+  await expect(intern).toBeVisible()
+  await search.fill('quantum knitting')
+  await expect(page.getByRole('heading', { name: 'No matching listings' })).toBeVisible()
+  await page.getByRole('button', { name: 'Clear search and filters' }).click()
+  await expect(page.getByText('3 results')).toBeVisible()
+})
+
+test('filters by region on the server', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'International' }).click()
+  await expect(page).toHaveURL(/region=international/)
+  await expect(page.getByText('1 result', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Site Reliability Engineer' })).toBeVisible()
+})
+
 test('lists every open opportunity of an organization on its page', async ({ page }) => {
   await page.goto(`/opportunity/${'a'.repeat(24)}`)
   await page.getByRole('link', { name: 'Acme Robotics' }).click()

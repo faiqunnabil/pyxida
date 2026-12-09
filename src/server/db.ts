@@ -1,6 +1,7 @@
 import pg from 'pg'
 import type { PoolClient } from 'pg'
-import type { Catalog, Category, Opportunity, VerificationOverview } from '../opportunity'
+import { pageSize, type ListingQuery } from '../listing-search'
+import type { Catalog, Category, Listing, Opportunity, VerificationOverview } from '../opportunity'
 import { crawlIntervalMinutes } from './crawl-config'
 import type { LlmCache } from './llm'
 
@@ -17,6 +18,7 @@ export function database() {
       connectionString: process.env.DATABASE_URL,
       connectionTimeoutMillis: 4_000,
       statement_timeout: 12_000,
+      options: '-c pg_trgm.word_similarity_threshold=0.5',
     })
     pool.on('error', (error) => console.error('PostgreSQL:', error.message))
   }
@@ -54,6 +56,81 @@ export async function readCatalog(): Promise<Catalog> {
     return { ...result.rows[0], available: true }
   } catch (error) {
     console.error('PostgreSQL catalogue:', error instanceof Error ? error.message : error)
+    return empty
+  }
+}
+
+const activeListing = `verified_at >= now() - interval '24 hours' AND (deadline IS NULL OR deadline > now())
+  AND (category NOT IN ('internship', 'full-time', 'contract', 'conference') OR field IS NOT NULL)`
+
+const listingJson = `jsonb_build_object(
+  'id', id, 'category', category, 'subtype', subtype, 'title', title, 'organization', organization,
+  'location', location, 'region', region, 'featured', featured, 'field', field, 'workMode', work_mode,
+  'description', description, 'deadline', deadline, 'firstSeenAt', first_seen_at
+)`
+
+const listingOrder = {
+  recent: 'rank DESC, verified_at DESC, title, id',
+  deadline: 'deadline ASC NULLS LAST, title, id',
+  newest: 'first_seen_at DESC NULLS LAST, title, id',
+}
+
+export type ListingPage = {
+  items: Listing[]
+  total: number
+  featured: Listing[]
+  lastRun: string | null
+  available: boolean
+}
+
+/** One page of active listings, matched by full-text search or trigram similarity and ranked by relevance. */
+export async function searchListings(query: ListingQuery): Promise<ListingPage> {
+  const empty = { items: [], total: 0, featured: [], lastRun: null, available: false }
+  if (!hasDatabaseConfig()) return empty
+  const term = query.q?.toLowerCase() ?? ''
+  const fuzzyWords = /"|(^|\s)-|\bor\b/.test(term) ? [] : term.split(/\s+/).filter(Boolean).slice(0, 8)
+  const dueBy = query.due ? new Date(Date.now() + query.due * 86_400_000) : null
+  try {
+    const result = await database().query<Omit<ListingPage, 'available'>>(
+      `
+      WITH matched AS (
+        SELECT DISTINCT ON (lower(title), lower(organization), lower(location))
+          opportunities.*, opportunity_sightings.first_seen_at,
+          CASE WHEN $1 = '' THEN 0
+            ELSE ts_rank_cd(search, websearch_to_tsquery('english', $1)) + word_similarity($1, search_text) END AS rank
+        FROM opportunities LEFT JOIN opportunity_sightings USING (id)
+        WHERE ${activeListing}
+          AND ($2::text IS NULL OR category = $2) AND ($3::text IS NULL OR region = $3)
+          AND ($4::text IS NULL OR field = $4) AND ($5::text IS NULL OR work_mode = $5)
+          AND ($6::timestamptz IS NULL OR deadline <= $6)
+          AND ($1 = '' OR search @@ websearch_to_tsquery('english', $1) OR (cardinality($8::text[]) > 0 AND NOT EXISTS (
+            SELECT 1 FROM unnest($8::text[]) AS word
+            WHERE NOT (search @@ plainto_tsquery('english', word) OR word <% search_text)
+          )))
+        ORDER BY lower(title), lower(organization), lower(location), verified_at DESC, id
+      )
+      SELECT
+        (SELECT count(*)::int FROM matched) AS total,
+        COALESCE((SELECT jsonb_agg(${listingJson} ORDER BY ${listingOrder[query.sort ?? 'recent']})
+          FROM (SELECT * FROM matched ORDER BY ${listingOrder[query.sort ?? 'recent']} LIMIT $7) page), '[]'::jsonb) AS items,
+        COALESCE((SELECT jsonb_agg(${listingJson} ORDER BY verified_at DESC, id)
+          FROM (SELECT * FROM matched WHERE featured ORDER BY verified_at DESC, id LIMIT 30) top), '[]'::jsonb) AS featured,
+        (SELECT max(finished_at)::text FROM verification_runs WHERE sources_ok > 0) AS "lastRun"
+      `,
+      [
+        term,
+        query.category ?? null,
+        query.region ?? null,
+        query.field ?? null,
+        query.mode ?? null,
+        dueBy,
+        query.limit ?? pageSize,
+        fuzzyWords,
+      ],
+    )
+    return { ...result.rows[0], available: true }
+  } catch (error) {
+    console.error('PostgreSQL listings:', error instanceof Error ? error.message : error)
     return empty
   }
 }

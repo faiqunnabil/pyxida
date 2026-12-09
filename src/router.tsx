@@ -1,4 +1,5 @@
 import { createRouter } from '@tanstack/react-router'
+import { localeRewrite } from './i18n'
 import { routeTree } from './routeTree.gen'
 
 export function getRouter() {
@@ -8,6 +9,7 @@ export function getRouter() {
     defaultPreload: 'intent',
     defaultPendingMinMs: 150,
     defaultViewTransition: true,
+    rewrite: localeRewrite(),
   })
 }
 

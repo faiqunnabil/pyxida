@@ -7,6 +7,11 @@ All notable changes to this project will be documented here. The format follows 
 ### Added
 
 - `BASE_PATH` to serve the site under a path such as `/pyxida/`, `PUBLIC_URL` for absolute feed links, an nginx snippet, and `deploy/deploy.sh` to ship a commit to a Docker host.
+- Discord notifications: new listings after each crawl, and alerts when a source fails two crawls in a row or works again, with `npm run discord:test` to check the webhook.
+- Mobile development, UI/UX design, and product and project management fields, with the registry and Kalibrr searching for those roles.
+- A "Fresh graduate friendly" filter for jobs with junior, associate, or graduate titles, or listings that welcome fresh graduates or ask for under two years of experience. The assistant can apply it too.
+- Search that matches Indonesian and English words alike, such as magang and internship, beasiswa and scholarship, or keamanan siber and cybersecurity.
+- Beasiswa Unggulan, Australia Awards, and Chevening on the upcoming programmes page.
 - An upcoming programmes page for seasonal national programmes, with sourced past rounds, expected next openings, and iCalendar reminders at `/upcoming.ics`.
 - Workable, Recruitee, and Teamtailor boards in the job-board registry and the worker, and Indonesian employers found through Workable's job search.
 - A "Remote, open to Indonesia" work arrangement filter for remote roles that hire worldwide or in Asia without residency or work-permit rules.
@@ -48,6 +53,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Changed
 
+- The worker re-checks each listing every 6 to 12 hours instead of on every crawl, spreading the page fetches across crawls.
 - The assistant searches with the catalogue's full-text and typo-tolerant ranking.
 - Catalogue pages load 15 listings at a time from the server instead of the whole catalogue, so the first page sends about 26 KB instead of 1.25 MB.
 - Listing pages fetch only their own listing from the server instead of the whole catalogue.
@@ -58,6 +64,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Fixed
 
+- A source that could not be reached no longer removes all of its listings at once; they expire after 24 hours like any other unverified listing.
 - Listing pages with an empty `#content` skip-link target before `<main>` are read from the main content.
 - The same role posted twice at one location by one organization appears once.
 - Labelled jobs fill each board's cap before unlabelled ones, so internships are no longer crowded out when AI review is on.

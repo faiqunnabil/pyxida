@@ -42,6 +42,9 @@ services:
       <<: [*database-env, *openrouter-env]
       CRAWL_INTERVAL_MINUTES: ${CRAWL_INTERVAL_MINUTES:-180}
       BOARD_REGISTRY_PATH: /registry/boards.json
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      DISCORD_ALERT_WEBHOOK_URL: ${DISCORD_ALERT_WEBHOOK_URL:-}
     volumes:
       - board-registry:/registry:ro
     depends_on:

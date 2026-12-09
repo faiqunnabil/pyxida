@@ -364,6 +364,27 @@ export function CatalogScreen({
                     Remote roles whose listing hires worldwide or in Asia and sets no residency or work permit rule.
                   </p>
                 )}
+                {category !== 'internship' && (
+                  <fieldset className="filter-buttons experience">
+                    <legend>Experience</legend>
+                    <button type="button" aria-pressed={!search.level} onClick={() => update({ level: undefined })}>
+                      Any
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={search.level === 'entry'}
+                      onClick={() => update({ level: 'entry' })}
+                    >
+                      Fresh graduate friendly
+                    </button>
+                  </fieldset>
+                )}
+                {search.level === 'entry' && (
+                  <p className="mode-note">
+                    Junior, associate, and graduate titles, or listings that welcome fresh graduates or ask for under
+                    two years of experience.
+                  </p>
+                )}
               </div>
             )}
             {page.featured.length > 0 && (

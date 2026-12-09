@@ -14,6 +14,7 @@ const searchArguments = z.object({
   workMode: anyOf(workModes),
   region: z.enum(['any', 'indonesia', 'international']),
   deadlineWithinDays: z.number().int().min(0).max(366),
+  entryLevelOnly: z.boolean(),
 })
 const detailArguments = z.object({ id: z.string().max(64) })
 
@@ -23,7 +24,7 @@ const tools: Tool[] = [
     function: {
       name: 'search_opportunities',
       description:
-        'Search the verified Pyxida catalogue. Use "any" for filters the user did not mention and 0 days for no deadline limit.',
+        'Search the verified Pyxida catalogue. Use "any" for filters the user did not mention and 0 days for no deadline limit. Set entryLevelOnly for fresh graduates, juniors, or students.',
       parameters: z.toJSONSchema(searchArguments, { target: 'draft-7' }),
     },
   },
@@ -67,6 +68,7 @@ export async function databaseSearch(input: SearchArguments, now = new Date()): 
     mode: anyToUndefined(input.workMode),
     region: anyToUndefined(input.region),
     sort: input.deadlineWithinDays ? 'deadline' : undefined,
+    level: input.entryLevelOnly ? 'entry' : undefined,
     limit: 50,
   })
   const limit = input.deadlineWithinDays ? +now + input.deadlineWithinDays * 86_400_000 : Infinity
@@ -88,6 +90,7 @@ export function searchCatalog(items: Opportunity[], input: SearchArguments, now 
         (input.field === 'any' || item.field === input.field) &&
         (input.workMode === 'any' || item.workMode === input.workMode) &&
         (input.region === 'any' || item.region === input.region) &&
+        (!input.entryLevelOnly || item.entryLevel) &&
         (limit === Infinity || (item.deadline !== null && Date.parse(item.deadline) <= limit)),
     )
     .map((item) => {

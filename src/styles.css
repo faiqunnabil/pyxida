@@ -442,6 +442,9 @@ svg {
   font-size: 0.9rem;
   font-weight: 600;
 }
+.work-modes .experience {
+  margin-top: 12px;
+}
 .mode-note {
   color: var(--muted);
   font-size: 0.87rem;

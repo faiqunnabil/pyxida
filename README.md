@@ -12,7 +12,7 @@
   <img alt="The Pyxida catalogue with search, location and field filters, and featured opportunities" src=".github/assets/catalog-light.png">
 </picture>
 
-Pyxida is an English-language catalogue of opportunities in software engineering, cloud and infrastructure, networking, IoT, and 2D art. A worker crawls official job boards, programme pages, and feeds, and publishes a listing only after it has matched the official listing and its application page. Anything it cannot verify stays out.
+Pyxida is an English-language catalogue of opportunities in software engineering, mobile development, cloud and infrastructure, networking, IoT, UI/UX design, product and project management, and 2D art. A worker crawls official job boards, programme pages, and feeds, and publishes a listing only after it has matched the official listing and its application page. Anything it cannot verify stays out.
 
 ## Features
 
@@ -20,12 +20,12 @@ Pyxida is an English-language catalogue of opportunities in software engineering
 - **1,400+ job boards:** 33 curated employers plus a registry of Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, and Kalibrr boards that rebuilds itself every week.
 - **Evidence on every listing:** the source, the official listing, the application page, and the deadline check, each linked.
 - **Search** that ranks title matches first, accepts words in any order, tolerates small typos, and supports `"exact phrases"`, `-exclusions`, and `or`.
-- **Filters:** Indonesia or international, field, deadline window, and work mode including "Remote, open to Indonesia", with "New" badges for listings first seen in the last 48 hours and "Closes in N days" badges for the last three days. Search and filters live in the URL, so any view can be shared or bookmarked.
+- **Filters:** Indonesia or international, field, deadline window, and work mode including "Remote, open to Indonesia", and "Fresh graduate friendly" jobs, with "New" badges for listings first seen in the last 48 hours and "Closes in N days" badges for the last three days. Search and filters live in the URL, so any view can be shared or bookmarked.
 - **Organization pages** at `/company/<name>` with every open opportunity from one organization.
-- **Upcoming programmes** at `/upcoming`: when LPDP, Beasiswa Indonesia Bangkit, Rekrutmen Bersama BUMN, and MagangHub usually open, each past round linked to its source, with calendar reminders a week before the expected date.
+- **Upcoming programmes** at `/upcoming`: when LPDP, Beasiswa Indonesia Bangkit, Beasiswa Unggulan, Australia Awards, Chevening, Rekrutmen Bersama BUMN, and MagangHub usually open, each past round linked to its source, with calendar reminders a week before the expected date.
 - **Listing pages** with similar opportunities, link previews for chat apps and social sites, and a link to report a wrong listing as a GitHub issue.
 - **Saved listings** kept in the browser, without an account, at `/saved`, with one calendar file for all their deadlines.
-- **Feeds:** RSS at `/feed.xml` and an iCalendar deadline feed at `/calendar.ics`. Both take the same filters as the catalogue (`category`, `q`, `region`, `field`, `mode`, `due`), so "Follow this search" works as an alert without an account.
+- **Feeds:** RSS at `/feed.xml` and an iCalendar deadline feed at `/calendar.ics`. Both take the same filters as the catalogue (`category`, `q`, `region`, `field`, `mode`, `level`, `due`), so "Follow this search" works as an alert without an account.
 - **Ask Pyxida:** an assistant that answers questions through tool calls over the same search as the catalogue.
 - **Accessible by default:** follows the system light or dark setting with a header toggle that remembers your choice, respects reduced motion, and is checked against WCAG 2 AA in CI.
 
@@ -45,16 +45,22 @@ Run one crawl by hand with `docker compose run --rm worker npm run crawl`. Logs 
 
 ## Configuration
 
-| Variable                 | Default                             | Purpose                                                                                               |
-| ------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`      | none, required                      | Password for the local database.                                                                      |
-| `PYXIDA_PORT`            | `3000`                              | Host port for the web server.                                                                         |
-| `CRAWL_INTERVAL_MINUTES` | `180`                               | Wait between the end of one crawl and the start of the next.                                          |
-| `REGISTRY_INTERVAL_DAYS` | `7`                                 | How often the board registry is rebuilt, from 1 to 30.                                                |
-| `OPENROUTER_API_KEY`     | empty                               | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only.    |
-| `OPENROUTER_MODEL`       | `nvidia/nemotron-3.5-super-vl:free` | Any OpenRouter model with structured output and tool calling.                                         |
-| `BASE_PATH`              | `/`                                 | Build-time path to serve the site under, such as `/pyxida/`. Rebuild the web image after changing it. |
-| `PUBLIC_URL`             | empty                               | The site's public address, path included, such as `https://example.com/pyxida`. Feeds link to it.     |
+| Variable                    | Default                             | Purpose                                                                                                          |
+| --------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`         | none, required                      | Password for the local database.                                                                                 |
+| `PYXIDA_PORT`               | `3000`                              | Host port for the web server.                                                                                    |
+| `CRAWL_INTERVAL_MINUTES`    | `180`                               | Wait between the end of one crawl and the start of the next.                                                     |
+| `REGISTRY_INTERVAL_DAYS`    | `7`                                 | How often the board registry is rebuilt, from 1 to 30.                                                           |
+| `OPENROUTER_API_KEY`        | empty                               | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only.               |
+| `OPENROUTER_MODEL`          | `nvidia/nemotron-3.5-super-vl:free` | Any OpenRouter model with structured output and tool calling.                                                    |
+| `BASE_PATH`                 | `/`                                 | Build-time path to serve the site under, such as `/pyxida/`. Rebuild the web image after changing it.            |
+| `PUBLIC_URL`                | empty                               | The site's public address, path included, such as `https://example.com/pyxida`, used for feed and Discord links. |
+| `DISCORD_WEBHOOK_URL`       | empty                               | A Discord channel webhook for [notifications](#discord-notifications). Keep it secret.                           |
+| `DISCORD_ALERT_WEBHOOK_URL` | `DISCORD_WEBHOOK_URL`               | A separate webhook for source alerts, so a public channel only gets listings.                                    |
+
+### Discord notifications
+
+After each crawl, the worker posts the listings first seen in that crawl to `DISCORD_WEBHOOK_URL`, ten to a message and at most 30 per crawl, each linked to its page on `PUBLIC_URL` or, without it, to the official listing. The first crawl on an empty database posts nothing, since everything is new. It also posts when a source that worked fails two crawls in a row, and again when it works. Posts never mention `@everyone`, roles, or users. In Discord, create the webhook under the channel's Settings, Integrations, Webhooks, put it in `.env`, and check it with `npm run discord:test`. A value that is not a `discord.com/api/webhooks/` address is ignored.
 
 ## Deployment
 
@@ -66,13 +72,13 @@ The Compose stack runs on any host with Docker, the Compose plugin, and buildx. 
 
 ## How verification works
 
-The worker prefers official job-board APIs and uses targeted HTML adapters for institution pages. API listings publish the employer's own fields. HTML adapters need corroboration from a separate official or reviewed page. Every listing must have a supported field, a verifiable employment type, a reachable application path on the organizer's domain or an official form host, and a deadline that has not passed. A listing disappears once it expires or goes 24 hours without being verified again. Unknown work mode stays unclassified instead of being guessed from a city name. A remote role counts as open to Indonesia only when its location is generic (remote, worldwide, APAC, Asia) and its text names Indonesia or hires worldwide or in Asia without a residency, work-permit, or "US only" rule; anything unclear counts as not open.
+The worker prefers official job-board APIs and uses targeted HTML adapters for institution pages. API listings publish the employer's own fields. HTML adapters need corroboration from a separate official or reviewed page. Every listing must have a supported field, a verifiable employment type, a reachable application path on the organizer's domain or an official form host, and a deadline that has not passed. A listing disappears once it expires or goes 24 hours without being verified again. A listing still on its board keeps its last verification for 6 to 12 hours, different for each listing, so each crawl re-checks only part of the catalogue. A source that cannot be reached keeps its listings until they expire. Unknown work mode stays unclassified instead of being guessed from a city name. A remote role counts as open to Indonesia only when its location is generic (remote, worldwide, APAC, Asia) and its text names Indonesia or hires worldwide or in Asia without a residency, work-permit, or "US only" rule; anything unclear counts as not open.
 
 The crawler follows `robots.txt` and crawl delays, keeps a minimum gap between requests to each host, only connects to public addresses, and checks every DNS answer at connect time. A PostgreSQL advisory lock keeps two workers from replacing the catalogue at once. The [verification page](http://localhost:3000/verification) shows the latest run, its duration, the slowest sources, and sources that published nothing recently.
 
 ### Search
 
-Search, filters, sorting, and paging run in PostgreSQL, and each page loads 15 listings at a time. A generated `tsvector` column weights the title above the organization, subtype, and field, then location, then description, and a GIN index serves `websearch_to_tsquery`. When the full-text query finds nothing for a word, `pg_trgm` word similarity (threshold 0.5) on the title, organization, and location catches typos and partial words. Every word must match one way or the other. Queries with quotes, `-word`, or `or` use full-text search only, so exclusions stay exact.
+Search, filters, sorting, and paging run in PostgreSQL, and each page loads 15 listings at a time. A generated `tsvector` column weights the title above the organization, subtype, and field, then location, then description, and a GIN index serves `websearch_to_tsquery`. When the full-text query finds nothing for a word, `pg_trgm` word similarity (threshold 0.5) on the title, organization, and location catches typos and partial words. Every word must match one way or the other. Each word, or a known phrase such as "keamanan siber", also matches its English and Indonesian alternatives (magang and internship, jaringan and network), and filler words such as "lowongan" are dropped. Queries with quotes, `-word`, or `or` use full-text search only, so exclusions stay exact.
 
 ### Sources
 

@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { useState } from 'react'
 import { getCompany } from '../catalog.functions'
 import { ResultItem } from '../components/catalog'
+import { pick, useLocale, useT } from '../i18n'
 
 export const Route = createFileRoute('/company/$slug')({
   loader: async ({ params }) => {
@@ -16,12 +17,18 @@ export const Route = createFileRoute('/company/$slug')({
 function Company() {
   const { organization, items } = Route.useLoaderData()
   const [now] = useState(() => Date.now())
+  const locale = useLocale()
+  const t = useT()
   return (
     <main className="wrap detail" id="main" tabIndex={-1}>
-      <p className="label">Organization</p>
+      <p className="label">{t('Organization')}</p>
       <h1>{organization}</h1>
       <p>
-        {items.length} verified {items.length === 1 ? 'opportunity' : 'opportunities'} open now.
+        {pick(
+          locale,
+          `${items.length} verified ${items.length === 1 ? 'opportunity' : 'opportunities'} open now.`,
+          `${items.length} peluang terverifikasi sedang dibuka.`,
+        )}
       </p>
       <ul className="result-list">
         {items.map((item) => (

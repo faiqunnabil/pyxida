@@ -2,6 +2,7 @@ import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { getListings } from '../catalog.functions'
 import { CatalogScreen } from '../components/catalog'
 import { listingSearch } from '../listing-search'
+import { translate } from '../i18n'
 import { categories, categoryInfo, sectionUrls } from '../opportunity'
 
 const legacySections = new Map([
@@ -23,8 +24,10 @@ export const Route = createFileRoute('/$section')({
     if (!category) throw notFound()
     return { category, page: await getListings({ data: { ...deps, category } }) }
   },
-  head: ({ loaderData }) =>
-    loaderData ? { meta: [{ title: `${categoryInfo[loaderData.category].name} | Pyxida` }] } : {},
+  head: ({ loaderData, match }) =>
+    loaderData
+      ? { meta: [{ title: `${translate(match.context.locale, categoryInfo[loaderData.category].name)} | Pyxida` }] }
+      : {},
   component: Section,
 })
 

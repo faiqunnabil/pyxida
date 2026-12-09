@@ -16,9 +16,11 @@ import { SaveButton } from './saved'
 import { deadlineWindows, feedQuery, isFiltered, pageSize, type ListingSearch } from '../listing-search'
 import type { ListingPage } from '../server/db'
 import { sitePath } from '../site'
+import { pick, translate, useLocale, useT } from '../i18n'
+import type { Locale } from '../i18n'
 
-export function dateLabel(value: string, withTime = false) {
-  return new Intl.DateTimeFormat('en-GB', {
+export function dateLabel(value: string, withTime = false, locale: Locale = 'en') {
+  return new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-GB', {
     dateStyle: 'medium',
     timeStyle: withTime ? 'short' : undefined,
     timeZone: 'Asia/Jakarta',
@@ -26,10 +28,18 @@ export function dateLabel(value: string, withTime = false) {
 }
 
 function Deadline({ item }: { item: Listing }) {
+  const locale = useLocale()
+  const t = (text: string) => translate(locale, text)
   return (
     <span className="deadline">
       <CalendarDays size={15} aria-hidden="true" />
-      {item.deadline ? <time dateTime={item.deadline}>Deadline {dateLabel(item.deadline)}</time> : 'No deadline listed'}
+      {item.deadline ? (
+        <time dateTime={item.deadline}>
+          {t('Deadline')} {dateLabel(item.deadline, false, locale)}
+        </time>
+      ) : (
+        t('No deadline listed')
+      )}
     </span>
   )
 }
@@ -40,10 +50,22 @@ function ClosingSoon({ deadline, now }: { deadline: string | null; now: number }
   if (!deadline) return null
   const days = Math.ceil((Date.parse(deadline) - now) / 86_400_000)
   if (days < 0 || days > closingDays) return null
-  return <span className="closing-badge">{days <= 1 ? 'Closes today' : `Closes in ${days} days`}</span>
+  return (
+    <span className="closing-badge">
+      <ClosingLabel days={days} />
+    </span>
+  )
+}
+
+function ClosingLabel({ days }: { days: number }) {
+  const locale = useLocale()
+  return days <= 1
+    ? translate(locale, 'Closes today')
+    : pick(locale, `Closes in ${days} days`, `Tutup dalam ${days} hari`)
 }
 
 export function ResultItem({ item, now }: { item: Listing; now: number }) {
+  const t = useT()
   return (
     <li>
       <span className="category-marker" aria-hidden="true">
@@ -59,14 +81,14 @@ export function ResultItem({ item, now }: { item: Listing; now: number }) {
           <Link to="/company/$slug" params={{ slug: companySlug(item.organization) }}>
             {item.organization}
           </Link>{' '}
-          <span>·</span> {item.subtype}
-          {item.field ? ` · ${fieldInfo[item.field]}` : ''}
+          <span>·</span> {t(item.subtype)}
+          {item.field ? ` · ${t(fieldInfo[item.field])}` : ''}
         </p>
         <h3>
           <Link to="/opportunity/$id" params={{ id: item.id }}>
             {item.title}
           </Link>
-          {isNew(item, now) && <span className="new-badge">New</span>}
+          {isNew(item, now) && <span className="new-badge">{t('New')}</span>}
           <ClosingSoon deadline={item.deadline} now={now} />
         </h3>
       </div>
@@ -74,7 +96,7 @@ export function ResultItem({ item, now }: { item: Listing; now: number }) {
         <span>
           <MapPin size={15} aria-hidden="true" />
           {item.location}
-          {item.workMode ? ` · ${workModeInfo[item.workMode].name}` : ''}
+          {item.workMode ? ` · ${t(workModeInfo[item.workMode].name)}` : ''}
         </span>
         <Deadline item={item} />
       </div>
@@ -84,6 +106,7 @@ export function ResultItem({ item, now }: { item: Listing; now: number }) {
 }
 
 function Featured({ items, category }: { items: Listing[]; category?: Category }) {
+  const t = useT()
   const featured = items.filter((item) => item.featured)
   const distinct = featured.filter(
     (item, index) =>
@@ -95,7 +118,7 @@ function Featured({ items, category }: { items: Listing[]; category?: Category }
   return (
     <section className="featured-section" aria-labelledby="featured">
       <div className="section-heading">
-        <h2 id="featured">{category ? categoryInfo[category].group : 'Featured opportunities'}</h2>
+        <h2 id="featured">{t(category ? categoryInfo[category].group : 'Featured opportunities')}</h2>
       </div>
       {highlighted.length ? (
         <div className="featured-grid">
@@ -111,7 +134,7 @@ function Featured({ items, category }: { items: Listing[]; category?: Category }
                 <span>
                   <MapPin size={15} aria-hidden="true" />
                   {item.location}
-                  {item.workMode ? ` · ${workModeInfo[item.workMode].name}` : ''}
+                  {item.workMode ? ` · ${t(workModeInfo[item.workMode].name)}` : ''}
                 </span>
                 <Deadline item={item} />
               </div>
@@ -119,7 +142,7 @@ function Featured({ items, category }: { items: Listing[]; category?: Category }
           ))}
         </div>
       ) : (
-        <p className="featured-empty">No featured listings in this view.</p>
+        <p className="featured-empty">{t('No featured listings in this view.')}</p>
       )}
     </section>
   )
@@ -141,6 +164,8 @@ export function CatalogScreen({
   const searchInput = useRef<HTMLInputElement>(null)
   const results = useRef<HTMLUListElement>(null)
   const router = useRouter()
+  const locale = useLocale()
+  const t = (text: string) => translate(locale, text)
   const limit = search.limit ?? pageSize
   const showWorkModes = category === 'internship' || category === 'full-time' || category === 'contract'
   const hasFilters = Boolean(search.q || search.region || search.field || search.mode || search.due)
@@ -183,7 +208,11 @@ export function CatalogScreen({
           <div className="hero-copy">
             <h1 id="page-title">
               {category ? (
-                categoryInfo[category].name
+                t(categoryInfo[category].name)
+              ) : locale === 'id' ? (
+                <>
+                  Temukan <em>peluang</em> berikutnya.
+                </>
               ) : (
                 <>
                   Find your next <em>opportunity.</em>
@@ -191,9 +220,11 @@ export function CatalogScreen({
               )}
             </h1>
             <p>
-              {category
-                ? categoryInfo[category].blurb
-                : 'Verified tech jobs, events, and study programs in Indonesia and abroad.'}
+              {t(
+                category
+                  ? categoryInfo[category].blurb
+                  : 'Verified tech jobs, events, and study programs in Indonesia and abroad.',
+              )}
             </p>
           </div>
           <div className="hero-side" aria-hidden="true">
@@ -212,36 +243,42 @@ export function CatalogScreen({
           <ShieldCheck size={18} aria-hidden="true" />
           {page.lastRun ? (
             <span>
-              Last checked <time dateTime={new Date(page.lastRun).toISOString()}>{dateLabel(page.lastRun, true)}</time>{' '}
-              Jakarta time
+              {t('Last checked')}{' '}
+              <time dateTime={new Date(page.lastRun).toISOString()}>{dateLabel(page.lastRun, true, locale)}</time>{' '}
+              {t('Jakarta time')}
             </span>
           ) : (
-            <span>Verification status</span>
+            <span>{t('Verification status')}</span>
           )}
-          <Link to="/verification">Sources and checks</Link>
+          <Link to="/verification">{t('Sources and checks')}</Link>
         </div>
         <p className="subscribe">
           <Rss size={15} aria-hidden="true" />
           {isFiltered(search)
-            ? 'Follow this search'
-            : `Follow ${category ? categoryInfo[category].name.toLowerCase() : 'new listings'}`}
-          : <a href={sitePath(`/feed.xml${feedQuery(search, category)}`)}>RSS feed</a>
+            ? t('Follow this search')
+            : `${t('Follow')} ${t(category ? categoryInfo[category].name : 'new listings').toLowerCase()}`}
+          : <a href={sitePath(`/feed.xml${feedQuery(search, category)}`)}>{t('RSS feed')}</a>
           <span aria-hidden="true">·</span>
-          <a href={sitePath(`/calendar.ics${feedQuery(search, category)}`)}>Deadline calendar (.ics)</a>
+          <a href={sitePath(`/calendar.ics${feedQuery(search, category)}`)}>{t('Deadline calendar (.ics)')}</a>
         </p>
 
         <div className="catalog-layout">
           <section className="results" id="catalog-results" aria-labelledby="results-heading">
             <div className="section-heading results-heading">
-              <h2 id="results-heading">{category ? 'Listings' : 'All opportunities'}</h2>
+              <h2 id="results-heading">{t(category ? 'Listings' : 'All opportunities')}</h2>
               <output>
-                {page.available && `${page.total.toLocaleString('en-GB')} ${page.total === 1 ? 'result' : 'results'}`}
+                {page.available &&
+                  pick(
+                    locale,
+                    `${page.total.toLocaleString('en-GB')} ${page.total === 1 ? 'result' : 'results'}`,
+                    `${page.total.toLocaleString('id-ID')} hasil`,
+                  )}
               </output>
             </div>
             <div className="search-field">
               <Search size={23} aria-hidden="true" />
               <label className="sr-only" htmlFor="opportunity-search">
-                Search opportunities
+                {t('Search opportunities')}
               </label>
               <input
                 id="opportunity-search"
@@ -249,7 +286,7 @@ export function CatalogScreen({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Title, organization, or location"
+                placeholder={t('Title, organization, or location')}
               />
               {query && (
                 <button
@@ -258,7 +295,7 @@ export function CatalogScreen({
                     setQuery('')
                     searchInput.current?.focus()
                   }}
-                  aria-label="Clear search"
+                  aria-label={t('Clear search')}
                 >
                   <X size={18} aria-hidden="true" />
                 </button>
@@ -266,9 +303,9 @@ export function CatalogScreen({
             </div>
             <div className="filters">
               <fieldset className="filter-buttons">
-                <legend className="sr-only">Location</legend>
+                <legend className="sr-only">{t('Location')}</legend>
                 <button type="button" aria-pressed={!search.region} onClick={() => update({ region: undefined })}>
-                  All locations
+                  {t('All locations')}
                 </button>
                 {(Object.keys(regionInfo) as Region[]).map((value) => (
                   <button
@@ -277,24 +314,24 @@ export function CatalogScreen({
                     aria-pressed={search.region === value}
                     onClick={() => update({ region: value })}
                   >
-                    {regionInfo[value]}
+                    {t(regionInfo[value])}
                   </button>
                 ))}
               </fieldset>
               <div className="select-filters">
                 {category !== 'other' && (
                   <label className="sort">
-                    <span className="sr-only">Filter by field</span>
+                    <span className="sr-only">{t('Filter by field')}</span>
                     <select
                       value={search.field ?? 'all'}
                       onChange={(event) =>
                         update({ field: event.target.value === 'all' ? undefined : (event.target.value as Field) })
                       }
                     >
-                      <option value="all">All fields</option>
+                      <option value="all">{t('All fields')}</option>
                       {fields.map((value) => (
                         <option key={value} value={value}>
-                          {fieldInfo[value]}
+                          {t(fieldInfo[value])}
                         </option>
                       ))}
                     </select>
@@ -302,24 +339,24 @@ export function CatalogScreen({
                   </label>
                 )}
                 <label className="sort">
-                  <span className="sr-only">Filter by deadline</span>
+                  <span className="sr-only">{t('Filter by deadline')}</span>
                   <select
                     value={search.due ?? 'any'}
                     onChange={(event) =>
                       update({ due: event.target.value === 'any' ? undefined : (Number(event.target.value) as 7 | 30) })
                     }
                   >
-                    <option value="any">Any deadline</option>
+                    <option value="any">{t('Any deadline')}</option>
                     {([7, 30] as const).map((value) => (
                       <option key={value} value={value}>
-                        {deadlineWindows[value]}
+                        {t(deadlineWindows[value])}
                       </option>
                     ))}
                   </select>
                   <ChevronDown size={16} aria-hidden="true" />
                 </label>
                 <label className="sort">
-                  <span className="sr-only">Sort listings</span>
+                  <span className="sr-only">{t('Sort listings')}</span>
                   <select
                     value={search.sort ?? 'recent'}
                     onChange={(event) =>
@@ -329,9 +366,9 @@ export function CatalogScreen({
                       })
                     }
                   >
-                    <option value="recent">{search.q ? 'Best match' : 'Recently checked'}</option>
-                    <option value="deadline">Earliest deadline</option>
-                    <option value="newest">Newest first</option>
+                    <option value="recent">{t(search.q ? 'Best match' : 'Recently checked')}</option>
+                    <option value="deadline">{t('Earliest deadline')}</option>
+                    <option value="newest">{t('Newest first')}</option>
                   </select>
                   <ChevronDown size={16} aria-hidden="true" />
                 </label>
@@ -340,7 +377,7 @@ export function CatalogScreen({
             {showWorkModes && (
               <div className="work-modes">
                 <fieldset className="filter-buttons">
-                  <legend>Work arrangements</legend>
+                  <legend>{t('Work arrangements')}</legend>
                   {(['all', ...workModes, 'remote-indonesia'] as const).map((value) => (
                     <button
                       key={value}
@@ -348,48 +385,53 @@ export function CatalogScreen({
                       aria-pressed={(search.mode ?? 'all') === value}
                       onClick={() => update({ mode: value === 'all' ? undefined : value })}
                     >
-                      {value === 'all'
-                        ? 'Any'
-                        : value === 'remote-indonesia'
-                          ? 'Remote, open to Indonesia'
-                          : workModeInfo[value].name}
+                      {t(
+                        value === 'all'
+                          ? 'Any'
+                          : value === 'remote-indonesia'
+                            ? 'Remote, open to Indonesia'
+                            : workModeInfo[value].name,
+                      )}
                     </button>
                   ))}
                 </fieldset>
                 {search.mode === 'remote' && (
-                  <p className="mode-note">Check each role for country or time zone restrictions.</p>
+                  <p className="mode-note">{t('Check each role for country or time zone restrictions.')}</p>
                 )}
                 {search.mode === 'remote-indonesia' && (
                   <p className="mode-note">
-                    Remote roles whose listing hires worldwide or in Asia and sets no residency or work permit rule.
+                    {t(
+                      'Remote roles whose listing hires worldwide or in Asia and sets no residency or work permit rule.',
+                    )}
                   </p>
                 )}
                 {category !== 'internship' && (
                   <fieldset className="filter-buttons experience">
-                    <legend>Experience</legend>
+                    <legend>{t('Experience')}</legend>
                     <button type="button" aria-pressed={!search.level} onClick={() => update({ level: undefined })}>
-                      Any
+                      {t('Any')}
                     </button>
                     <button
                       type="button"
                       aria-pressed={search.level === 'entry'}
                       onClick={() => update({ level: 'entry' })}
                     >
-                      Fresh graduate friendly
+                      {t('Fresh graduate friendly')}
                     </button>
                   </fieldset>
                 )}
                 {search.level === 'entry' && (
                   <p className="mode-note">
-                    Junior, associate, and graduate titles, or listings that welcome fresh graduates or ask for under
-                    two years of experience.
+                    {t(
+                      'Junior, associate, and graduate titles, or listings that welcome fresh graduates or ask for under two years of experience.',
+                    )}
                   </p>
                 )}
               </div>
             )}
             {page.featured.length > 0 && (
               <a className="featured-jump" href="#featured">
-                Featured listings
+                {t('Featured listings')}
               </a>
             )}
             {page.items.length ? (
@@ -405,34 +447,38 @@ export function CatalogScreen({
                     type="button"
                     onClick={() => go({ ...latest.current, limit: Math.min(limit + pageSize, 300) })}
                   >
-                    Show more listings
+                    {t('Show more listings')}
                   </button>
                 )}
               </>
             ) : (
               <div className="empty-state" aria-live="polite">
                 <h3>
-                  {!page.available
-                    ? 'The catalogue is unavailable'
-                    : hasFilters
-                      ? 'No matching listings'
-                      : 'No verified listings yet'}
+                  {t(
+                    !page.available
+                      ? 'The catalogue is unavailable'
+                      : hasFilters
+                        ? 'No matching listings'
+                        : 'No verified listings yet',
+                  )}
                 </h3>
                 <p>
-                  {!page.available
-                    ? 'Try reloading the page.'
-                    : hasFilters
-                      ? 'Try a different search or clear one of the filters.'
-                      : 'Listings appear once the source and application page pass verification.'}
+                  {t(
+                    !page.available
+                      ? 'Try reloading the page.'
+                      : hasFilters
+                        ? 'Try a different search or clear one of the filters.'
+                        : 'Listings appear once the source and application page pass verification.',
+                  )}
                 </p>
                 {!page.available && (
                   <button className="button button-outline" type="button" onClick={() => void router.invalidate()}>
-                    Reload catalogue
+                    {t('Reload catalogue')}
                   </button>
                 )}
                 {page.available && hasFilters && (
                   <button className="button button-outline" type="button" onClick={clearFilters}>
-                    Clear search and filters
+                    {t('Clear search and filters')}
                   </button>
                 )}
               </div>

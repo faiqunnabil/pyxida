@@ -1,5 +1,6 @@
 import { Moon, Sun } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
+import { useT } from '../i18n'
 
 /** Runs in the document head before first paint, so a saved theme never flashes the other one. */
 export const themeScript = `try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`
@@ -22,6 +23,7 @@ function isDark() {
 }
 
 export function ThemeToggle() {
+  const t = useT()
   const dark = useSyncExternalStore(subscribe, isDark, () => false)
 
   function toggle() {
@@ -33,9 +35,9 @@ export function ThemeToggle() {
   }
 
   return (
-    <button className="theme-toggle" type="button" aria-pressed={dark} onClick={toggle} title="Dark mode">
+    <button className="theme-toggle" type="button" aria-pressed={dark} onClick={toggle} title={t('Dark mode')}>
       {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-      <span className="sr-only">Dark mode</span>
+      <span className="sr-only">{t('Dark mode')}</span>
     </button>
   )
 }

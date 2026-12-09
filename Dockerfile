@@ -12,6 +12,8 @@ USER node
 CMD ["npm", "run", "worker"]
 
 FROM dependencies AS build
+ARG BASE_PATH=/
+ENV BASE_PATH=$BASE_PATH
 COPY . .
 RUN npm run build
 

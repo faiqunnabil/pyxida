@@ -5,6 +5,7 @@ import { getSavedListings } from '../catalog.functions'
 import { ResultItem } from '../components/catalog'
 import { setSaved, useSaved } from '../components/saved'
 import type { Listing } from '../opportunity'
+import { sitePath } from '../site'
 
 export const Route = createFileRoute('/saved')({
   head: () => ({ meta: [{ title: 'Saved listings | Pyxida' }] }),
@@ -41,7 +42,7 @@ function Saved() {
             {withDeadline.length > 0 && (
               <a
                 className="button button-outline"
-                href={`/calendar.ics?ids=${withDeadline.map((item) => item.id).join(',')}`}
+                href={sitePath(`/calendar.ics?ids=${withDeadline.map((item) => item.id).join(',')}`)}
               >
                 <CalendarDays size={17} aria-hidden="true" />
                 Add saved deadlines to calendar

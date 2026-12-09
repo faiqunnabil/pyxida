@@ -53,13 +53,22 @@ Run one crawl by hand with `docker compose run --rm worker npm run crawl`. Logs 
 | `REGISTRY_INTERVAL_DAYS`    | `7`                                 | How often the board registry is rebuilt, from 1 to 30.                                                           |
 | `OPENROUTER_API_KEY`        | empty                               | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only.               |
 | `OPENROUTER_MODEL`          | `nvidia/nemotron-3.5-super-vl:free` | Any OpenRouter model with structured output and tool calling.                                                    |
-| `PUBLIC_URL`                | empty                               | The site's public address, path included, such as `https://example.com/pyxida`, used for links in Discord posts. |
+| `BASE_PATH`                 | `/`                                 | Build-time path to serve the site under, such as `/pyxida/`. Rebuild the web image after changing it.            |
+| `PUBLIC_URL`                | empty                               | The site's public address, path included, such as `https://example.com/pyxida`, used for feed and Discord links. |
 | `DISCORD_WEBHOOK_URL`       | empty                               | A Discord channel webhook for [notifications](#discord-notifications). Keep it secret.                           |
 | `DISCORD_ALERT_WEBHOOK_URL` | `DISCORD_WEBHOOK_URL`               | A separate webhook for source alerts, so a public channel only gets listings.                                    |
 
 ### Discord notifications
 
 After each crawl, the worker posts the listings first seen in that crawl to `DISCORD_WEBHOOK_URL`, ten to a message and at most 30 per crawl, each linked to its page on `PUBLIC_URL` or, without it, to the official listing. The first crawl on an empty database posts nothing, since everything is new. It also posts when a source that worked fails two crawls in a row, and again when it works. Posts never mention `@everyone`, roles, or users. In Discord, create the webhook under the channel's Settings, Integrations, Webhooks, put it in `.env`, and check it with `npm run discord:test`. A value that is not a `discord.com/api/webhooks/` address is ignored.
+
+## Deployment
+
+The Compose stack runs on any host with Docker, the Compose plugin, and buildx. The web server listens on `127.0.0.1:${PYXIDA_PORT}`, so put a reverse proxy in front of it.
+
+1. On the server, create the deploy folder (default `~/pyxida`) and a `.env` from `.env.example` with a strong `POSTGRES_PASSWORD`. To serve under a path, set `BASE_PATH=/pyxida/` and `PUBLIC_URL=https://example.com/pyxida`.
+2. From a checkout, copy a commit and rebuild: `DEPLOY_HOST=user@host DEPLOY_PORT=22 sh deploy/deploy.sh main`. The script sends the tracked files only, keeps the server's `.env`, and runs `docker compose up -d --build`.
+3. For nginx, copy [`deploy/nginx-pyxida.conf`](deploy/nginx-pyxida.conf) to `/etc/nginx/snippets/pyxida.conf`, add `include /etc/nginx/snippets/pyxida.conf;` to the site's `server` block, then run `sudo nginx -t && sudo systemctl reload nginx`. The snippet assumes TLS ends at a proxy in front of nginx and passes its `X-Forwarded-Proto` on.
 
 ## How verification works
 

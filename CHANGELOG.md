@@ -6,6 +6,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- `BASE_PATH` to serve the site under a path such as `/pyxida/`, `PUBLIC_URL` for absolute feed links, an nginx snippet, and `deploy/deploy.sh` to ship a commit to a Docker host.
 - Discord notifications: new listings after each crawl, and alerts when a source fails two crawls in a row or works again, with `npm run discord:test` to check the webhook.
 - Mobile development, UI/UX design, and product and project management fields, with the registry and Kalibrr searching for those roles.
 - A "Fresh graduate friendly" filter for jobs with junior, associate, or graduate titles, or listings that welcome fresh graduates or ask for under two years of experience. The assistant can apply it too.

@@ -14,6 +14,7 @@ import {
   sectionUrls,
   workModeInfo,
 } from '../opportunity'
+import { sitePath } from '../site'
 
 export const Route = createFileRoute('/opportunity/$id')({
   loader: async ({ params }) => {
@@ -113,7 +114,7 @@ function OpportunityDetail() {
               </a>
             )}
             {item.deadline && (
-              <a className="button button-outline" href={`/calendar.ics?id=${item.id}`} download>
+              <a className="button button-outline" href={sitePath(`/calendar.ics?id=${item.id}`)} download>
                 <CalendarDays size={17} aria-hidden="true" />
                 Add deadline to calendar
               </a>

@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { siteUrl } from '../site'
 import { feedSearch } from '../listing-search'
 
 export const Route = createFileRoute('/feed.xml')({
@@ -13,7 +14,7 @@ export const Route = createFileRoute('/feed.xml')({
           import('../server/syndication'),
         ])
         const items = await readFeedItems(query.data, 'newest')
-        return new Response(rssFeed(items, url.origin, query.data.category), {
+        return new Response(rssFeed(items, siteUrl(request), query.data.category), {
           headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=900' },
         })
       },

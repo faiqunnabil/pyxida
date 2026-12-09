@@ -65,8 +65,11 @@ services:
     build:
       context: .
       target: web
+      args:
+        BASE_PATH: ${BASE_PATH:-/}
     environment:
       <<: [*database-env, *openrouter-env]
+      PUBLIC_URL: ${PUBLIC_URL:-}
       CRAWL_INTERVAL_MINUTES: ${CRAWL_INTERVAL_MINUTES:-180}
       NITRO_HOST: 0.0.0.0
       NITRO_PORT: 3000

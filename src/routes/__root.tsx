@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { categoryInfo, categories, sectionUrls } from '../opportunity'
 import sheet from '../styles.css?url'
+import { sitePath } from '../site'
 import { ThemeToggle, themeScript } from '../components/theme-toggle'
 
 export const Route = createRootRoute({
@@ -19,8 +20,8 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: 'stylesheet', href: sheet },
-      { rel: 'icon', type: 'image/svg+xml', href: '/pyxida.svg' },
-      { rel: 'alternate', type: 'application/rss+xml', title: 'Pyxida new listings', href: '/feed.xml' },
+      { rel: 'icon', type: 'image/svg+xml', href: sitePath('/pyxida.svg') },
+      { rel: 'alternate', type: 'application/rss+xml', title: 'Pyxida new listings', href: sitePath('/feed.xml') },
     ],
   }),
   component: Root,
@@ -91,7 +92,7 @@ function Root() {
         <header className="site-header">
           <div className="wrap header-inner">
             <Link to="/" className="wordmark" aria-label="Pyxida home">
-              <img className="wordmark-mark" src="/pyxida.svg" width="28" height="28" alt="" />
+              <img className="wordmark-mark" src={sitePath('/pyxida.svg')} width="28" height="28" alt="" />
               Pyxida<span className="wordmark-period">.</span>
             </Link>
             <nav className="primary-nav" aria-label="Opportunity categories">

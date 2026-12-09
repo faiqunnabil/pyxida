@@ -546,6 +546,34 @@ svg {
 .result-copy p span {
   margin-inline: 3px;
 }
+.programme-list {
+  display: grid;
+  gap: 0;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.programme-list > li {
+  padding: 28px 0;
+  border-top: 1px solid var(--rule);
+}
+.programme-list h2 {
+  margin: 0 0 4px;
+}
+.programme-open {
+  color: var(--green);
+  font-weight: 600;
+}
+.programme-pattern {
+  color: var(--muted);
+}
+.programme-list details {
+  margin-top: 12px;
+}
+.programme-list details ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
 .save-toggle {
   display: inline-flex;
   align-items: center;

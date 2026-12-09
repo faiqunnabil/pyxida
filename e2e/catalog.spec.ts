@@ -66,6 +66,21 @@ test('shows the latest crawl duration on the verification page', async ({ page }
   await expect(page.getByText('Crawl duration')).toBeVisible()
 })
 
+test('lists seasonal programmes with sourced past rounds and calendar reminders', async ({ page, request }) => {
+  await page.goto('/upcoming')
+  await expect(page.getByRole('heading', { name: 'Upcoming programmes', level: 1 })).toBeVisible()
+  const lpdp = page.getByRole('region', { name: 'LPDP scholarship' })
+  await expect(lpdp.getByText(/Expected next: Batch 1 around/)).toBeVisible()
+  await lpdp.getByText('Past rounds').click()
+  await expect(lpdp.getByRole('link', { name: /source for Batch 1 2025/ })).toBeVisible()
+  await expect(lpdp.getByRole('link', { name: /Remind me/ })).toHaveAttribute('href', '/upcoming.ics?programme=lpdp')
+  await expect(page.getByRole('region', { name: 'MagangHub' }).getByRole('link', { name: /Remind me/ })).toHaveCount(0)
+  const calendar = await request.get('/upcoming.ics?programme=lpdp')
+  expect(calendar.headers()['content-type']).toContain('text/calendar')
+  expect(await calendar.text()).toContain('SUMMARY:Expected: LPDP scholarship batch 1 opens')
+  expect((await request.get('/upcoming.ics?programme=maganghub')).status()).toBe(404)
+})
+
 test('narrows remote jobs to those open to candidates in Indonesia', async ({ page }) => {
   await page.goto('/full-time-jobs')
   await page.getByRole('button', { name: 'Remote', exact: true }).click()
@@ -143,6 +158,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       '/company/acme-robotics',
       '/verification',
       '/assistant',
+      '/upcoming',
     ]) {
       await page.goto(path)
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()

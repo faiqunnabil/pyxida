@@ -6,6 +6,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- An upcoming programmes page for seasonal national programmes, with sourced past rounds, expected next openings, and iCalendar reminders at `/upcoming.ics`.
 - Workable, Recruitee, and Teamtailor boards in the job-board registry and the worker, and Indonesian employers found through Workable's job search.
 - A "Remote, open to Indonesia" work arrangement filter for remote roles that hire worldwide or in Asia without residency or work-permit rules.
 - RSS and calendar feeds that follow the catalogue's search and filters, linked as "Follow this search".

@@ -15,6 +15,8 @@ import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as CalendarDoticsRouteImport } from './routes/calendar[.]ics'
 import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
 import { Route as SavedRouteImport } from './routes/saved'
+import { Route as UpcomingRouteImport } from './routes/upcoming'
+import { Route as UpcomingDoticsRouteImport } from './routes/upcoming[.]ics'
 import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as VerifikasiRouteImport } from './routes/verifikasi'
 import { Route as CompanySlugRouteImport } from './routes/company.$slug'
@@ -51,6 +53,16 @@ const SavedRoute = SavedRouteImport.update({
   path: '/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UpcomingRoute = UpcomingRouteImport.update({
+  id: '/upcoming',
+  path: '/upcoming',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UpcomingDoticsRoute = UpcomingDoticsRouteImport.update({
+  id: '/upcoming.ics',
+  path: '/upcoming.ics',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VerificationRoute = VerificationRouteImport.update({
   id: '/verification',
   path: '/verification',
@@ -84,6 +96,8 @@ export interface FileRoutesByFullPath {
   '/calendar.ics': typeof CalendarDoticsRoute
   '/feed.xml': typeof FeedDotxmlRoute
   '/saved': typeof SavedRoute
+  '/upcoming': typeof UpcomingRoute
+  '/upcoming.ics': typeof UpcomingDoticsRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
   '/company/$slug': typeof CompanySlugRoute
@@ -97,6 +111,8 @@ export interface FileRoutesByTo {
   '/calendar.ics': typeof CalendarDoticsRoute
   '/feed.xml': typeof FeedDotxmlRoute
   '/saved': typeof SavedRoute
+  '/upcoming': typeof UpcomingRoute
+  '/upcoming.ics': typeof UpcomingDoticsRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
   '/company/$slug': typeof CompanySlugRoute
@@ -111,6 +127,8 @@ export interface FileRoutesById {
   '/calendar.ics': typeof CalendarDoticsRoute
   '/feed.xml': typeof FeedDotxmlRoute
   '/saved': typeof SavedRoute
+  '/upcoming': typeof UpcomingRoute
+  '/upcoming.ics': typeof UpcomingDoticsRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
   '/company/$slug': typeof CompanySlugRoute
@@ -126,6 +144,8 @@ export interface FileRouteTypes {
     | '/calendar.ics'
     | '/feed.xml'
     | '/saved'
+    | '/upcoming'
+    | '/upcoming.ics'
     | '/verification'
     | '/verifikasi'
     | '/company/$slug'
@@ -139,6 +159,8 @@ export interface FileRouteTypes {
     | '/calendar.ics'
     | '/feed.xml'
     | '/saved'
+    | '/upcoming'
+    | '/upcoming.ics'
     | '/verification'
     | '/verifikasi'
     | '/company/$slug'
@@ -152,6 +174,8 @@ export interface FileRouteTypes {
     | '/calendar.ics'
     | '/feed.xml'
     | '/saved'
+    | '/upcoming'
+    | '/upcoming.ics'
     | '/verification'
     | '/verifikasi'
     | '/company/$slug'
@@ -166,6 +190,8 @@ export interface RootRouteChildren {
   CalendarDoticsRoute: typeof CalendarDoticsRoute
   FeedDotxmlRoute: typeof FeedDotxmlRoute
   SavedRoute: typeof SavedRoute
+  UpcomingRoute: typeof UpcomingRoute
+  UpcomingDoticsRoute: typeof UpcomingDoticsRoute
   VerificationRoute: typeof VerificationRoute
   VerifikasiRoute: typeof VerifikasiRoute
   CompanySlugRoute: typeof CompanySlugRoute
@@ -217,6 +243,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SavedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/upcoming': {
+      id: '/upcoming'
+      path: '/upcoming'
+      fullPath: '/upcoming'
+      preLoaderRoute: typeof UpcomingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/upcoming.ics': {
+      id: '/upcoming.ics'
+      path: '/upcoming.ics'
+      fullPath: '/upcoming.ics'
+      preLoaderRoute: typeof UpcomingDoticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/verification': {
       id: '/verification'
       path: '/verification'
@@ -262,6 +302,8 @@ const rootRouteChildren: RootRouteChildren = {
   CalendarDoticsRoute: CalendarDoticsRoute,
   FeedDotxmlRoute: FeedDotxmlRoute,
   SavedRoute: SavedRoute,
+  UpcomingRoute: UpcomingRoute,
+  UpcomingDoticsRoute: UpcomingDoticsRoute,
   VerificationRoute: VerificationRoute,
   VerifikasiRoute: VerifikasiRoute,
   CompanySlugRoute: CompanySlugRoute,

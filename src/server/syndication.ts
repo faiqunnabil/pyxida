@@ -1,5 +1,7 @@
 import { categoryInfo } from '../opportunity'
 import type { Category, Opportunity } from '../opportunity'
+import { nextOpenings } from '../programmes'
+import type { SeasonalProgramme } from '../programmes'
 
 const jakarta = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })
 const xmlEntities: Record<string, string> = { '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }
@@ -96,6 +98,50 @@ export function deadlineCalendar(items: Opportunity[], origin: string, name: str
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${icsText(name)}`,
+    ...events,
+    'END:VCALENDAR',
+  ]
+    .map(fold)
+    .join('\r\n')
+    .concat('\r\n')
+}
+
+const icsDay = (date: string) => date.replaceAll('-', '')
+
+/** All-day reminders on the day each programme round is expected to open, alerting a week before. */
+export function programmeCalendar(programmes: SeasonalProgramme[], origin: string, now = new Date()) {
+  const events = programmes.flatMap((programme) =>
+    nextOpenings(programme, now).flatMap(({ round, date }) => {
+      const next = new Date(Date.parse(date) + 86_400_000).toISOString().slice(0, 10)
+      const past = programme.openings
+        .filter((opening) => opening.opened)
+        .map((opening) => `${opening.round}: opened ${opening.opened}`)
+        .join('; ')
+      return [
+        'BEGIN:VEVENT',
+        `UID:${programme.slug}-${round.toLowerCase().replaceAll(' ', '-')}-${date.slice(0, 4)}@pyxida`,
+        `DTSTAMP:${icsTime(now.getTime())}`,
+        `DTSTART;VALUE=DATE:${icsDay(date)}`,
+        `DTEND;VALUE=DATE:${icsDay(next)}`,
+        `SUMMARY:${icsText(`Expected: ${programme.name} ${round.toLowerCase()} opens`)}`,
+        `URL:${programme.officialUrl}`,
+        `DESCRIPTION:${icsText(`An estimate from previous rounds (${past}). Confirm the dates on ${programme.officialUrl}\n${origin}/upcoming`)}`,
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        'TRIGGER:-P7D',
+        `DESCRIPTION:${icsText(`${programme.name} usually opens in a week`)}`,
+        'END:VALARM',
+        'END:VEVENT',
+      ]
+    }),
+  )
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Pyxida//Programme reminders//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:Pyxida programme reminders',
     ...events,
     'END:VCALENDAR',
   ]

@@ -135,6 +135,23 @@ export async function searchListings(query: ListingQuery): Promise<ListingPage> 
   }
 }
 
+/** Active listings among the given ids, in the order given. */
+export async function readListingsById(ids: string[]): Promise<Listing[]> {
+  if (!hasDatabaseConfig() || !ids.length) return []
+  try {
+    const result = await database().query<{ items: Listing[] }>(
+      `SELECT COALESCE(jsonb_agg(${listingJson} ORDER BY array_position($1::text[], id)), '[]'::jsonb) AS items
+       FROM opportunities LEFT JOIN opportunity_sightings USING (id)
+       WHERE id = ANY($1::text[]) AND ${activeListing}`,
+      [ids],
+    )
+    return result.rows[0].items
+  } catch (error) {
+    console.error('PostgreSQL saved listings:', error instanceof Error ? error.message : error)
+    return []
+  }
+}
+
 /** Full listings for the feeds, narrowed by the same search as the catalogue page. */
 export async function readFeedItems(query: ListingQuery, sort: 'newest' | 'deadline') {
   const items = (await readCatalog()).items.filter((item) => !query.category || item.category === query.category)

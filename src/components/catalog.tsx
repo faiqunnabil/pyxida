@@ -12,6 +12,7 @@ import {
   workModes,
 } from '../opportunity'
 import type { Category, Field, Listing, Region } from '../opportunity'
+import { SaveButton } from './saved'
 import { deadlineWindows, feedQuery, isFiltered, pageSize, type ListingSearch } from '../listing-search'
 import type { ListingPage } from '../server/db'
 
@@ -76,6 +77,7 @@ export function ResultItem({ item, now }: { item: Listing; now: number }) {
         </span>
         <Deadline item={item} />
       </div>
+      <SaveButton id={item.id} title={item.title} compact />
     </li>
   )
 }

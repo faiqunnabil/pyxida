@@ -9,15 +9,27 @@ export const Route = createFileRoute('/calendar.ics')({
         const url = new URL(request.url)
         const query = feedSearch(url.searchParams)
         const id = url.searchParams.get('id')
-        if (!query.success || (id && !/^[a-f0-9]{24}$/.test(id))) return new Response('Not found', { status: 404 })
+        const ids = url.searchParams.get('ids')?.split(',')
+        if (
+          !query.success ||
+          (id && !/^[a-f0-9]{24}$/.test(id)) ||
+          (ids && (ids.length > 100 || !ids.every((entry) => /^[a-f0-9]{24}$/.test(entry))))
+        )
+          return new Response('Not found', { status: 404 })
         const category = query.data.category
         const [{ readFeedItems }, { deadlineCalendar }] = await Promise.all([
           import('../server/db'),
           import('../server/syndication'),
         ])
-        const items = (await readFeedItems(query.data, 'deadline')).filter((item) => !id || item.id === id)
+        const items = (await readFeedItems(query.data, 'deadline')).filter(
+          (item) => (!id || item.id === id) && (!ids || ids.includes(item.id)),
+        )
         if (id && !items[0]?.deadline) return new Response('Not found', { status: 404 })
-        const name = id ? `Pyxida: ${items[0].title}` : `Pyxida ${category ? categoryInfo[category].name : 'deadlines'}`
+        const name = id
+          ? `Pyxida: ${items[0].title}`
+          : ids
+            ? 'Pyxida saved listings'
+            : `Pyxida ${category ? categoryInfo[category].name : 'deadlines'}`
         return new Response(deadlineCalendar(items, url.origin, name), {
           headers: {
             'Content-Type': 'text/calendar; charset=utf-8',

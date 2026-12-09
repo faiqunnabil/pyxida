@@ -18,6 +18,13 @@ export const getOpportunity = createServerFn({ method: 'GET' })
     return (await readCatalog()).items.find((item) => item.id === data.id) ?? null
   })
 
+export const getSavedListings = createServerFn({ method: 'GET' })
+  .validator(z.object({ ids: z.array(z.string().regex(/^[a-f0-9]{24}$/)).max(100) }))
+  .handler(async ({ data }) => {
+    const { readListingsById } = await import('./server/db')
+    return readListingsById(data.ids)
+  })
+
 export const getCompany = createServerFn({ method: 'GET' })
   .validator(z.object({ slug: z.string().regex(/^[a-z0-9-]{1,100}$/) }))
   .handler(async ({ data }) => {

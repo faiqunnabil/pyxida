@@ -97,6 +97,22 @@ const restrictedText =
  * Whether a remote role accepts candidates living in Indonesia. A named place other than Indonesia,
  * a residency or work-authorisation requirement, or a listing that never says where it hires all count as no.
  */
+const seniorTitle =
+  /\b(?:senior|sr\.?|lead|principal|staff|director|head|vp|vice president|chief|architect|expert|(?:engineer|developer|designer) (?:ii|iii|iv|[2-5]))\b/i
+const juniorTitle =
+  /\b(?:junior|jr\.?|entry[- ]level|graduate|fresh|trainee|apprentice|associate|new grad\w*|early career|(?:engineer|developer|designer) (?:i|1))\b/i
+const entryText =
+  /\b(?:fresh ?graduates?|fresh grads?|lulusan baru|entry[- ]level|new grads?|recent graduates?|no (?:prior |previous )?(?:work )?experience (?:is )?required|0\s*[-–]\s*[12]\+?\s*(?:years?|tahun)|(?:less than|under|up to|maximum|max\.?|maksimal) (?:1|2|one|two) (?:years?|tahun))\b/i
+
+/** True when a job suits someone without full-time experience: an internship, a junior title, or text that says so. */
+export function entryLevel(category: Category, title: string, text: string) {
+  if (category === 'internship') return true
+  if (seniorTitle.test(title)) return false
+  if (juniorTitle.test(title)) return true
+  if (/\bmanager\b/i.test(title)) return false
+  return entryText.test(text)
+}
+
 export function remoteOpenToIndonesia(location: string, text: string) {
   if (indonesia.test(location)) return true
   const places = location

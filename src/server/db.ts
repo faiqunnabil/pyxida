@@ -47,7 +47,7 @@ export async function readCatalog(): Promise<Catalog> {
       SELECT COALESCE((SELECT jsonb_agg(jsonb_build_object(
         'id', id, 'category', category, 'subtype', subtype, 'title', title, 'organization', organization,
         'location', location, 'region', region, 'featured', featured, 'field', field, 'workMode', work_mode,
-        'openToIndonesia', open_to_indonesia, 'description', description,
+        'openToIndonesia', open_to_indonesia, 'entryLevel', entry_level, 'description', description,
         'deadline', deadline, 'verifiedAt', verified_at, 'listingUrl', listing_url,
         'applicationUrl', application_url, 'evidence', evidence, 'review', review, 'firstSeenAt', first_seen_at
       ) ORDER BY verified_at DESC, title) FROM active), '[]'::jsonb) AS items,
@@ -103,7 +103,7 @@ export async function searchListings(query: ListingQuery): Promise<ListingPage> 
         WHERE ${activeListing}
           AND ($2::text IS NULL OR category = $2) AND ($3::text IS NULL OR region = $3)
           AND ($4::text IS NULL OR field = $4) AND ($5::text IS NULL OR work_mode = $5 OR ($5 = 'remote-indonesia' AND work_mode = 'remote' AND open_to_indonesia))
-          AND ($6::timestamptz IS NULL OR deadline <= $6)
+          AND ($6::timestamptz IS NULL OR deadline <= $6) AND ($9::text IS NULL OR entry_level)
           AND ($1 = '' OR search @@ websearch_to_tsquery('english', $1) OR (cardinality($8::text[]) > 0 AND NOT EXISTS (
             SELECT 1 FROM unnest($8::text[]) AS word
             WHERE NOT (search @@ plainto_tsquery('english', word) OR word <% search_text)
@@ -127,6 +127,7 @@ export async function searchListings(query: ListingQuery): Promise<ListingPage> 
         dueBy,
         query.limit ?? pageSize,
         fuzzyWords,
+        query.level ?? null,
       ],
     )
     return { ...result.rows[0], available: true }
@@ -249,8 +250,8 @@ export async function replaceSource(client: PoolClient, sourceKey: string, items
         `
         INSERT INTO opportunities (id, source_key, category, subtype, title, organization, location,
           region, featured, description, deadline, verified_at, listing_url, application_url, evidence, field, work_mode, review,
-          open_to_indonesia)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17, $18::jsonb, $19)
+          open_to_indonesia, entry_level)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17, $18::jsonb, $19, $20)
         ON CONFLICT DO NOTHING
       `,
         [
@@ -273,6 +274,7 @@ export async function replaceSource(client: PoolClient, sourceKey: string, items
           item.workMode,
           item.review && JSON.stringify(item.review),
           item.openToIndonesia,
+          item.entryLevel,
         ],
       )
     }

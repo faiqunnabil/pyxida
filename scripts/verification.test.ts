@@ -5,6 +5,7 @@ import {
   classifyEmployment,
   classifyField,
   classifyWorkMode,
+  entryLevel,
   remoteOpenToIndonesia,
 } from '../src/server/classification'
 import type { Crawler, Page } from '../src/server/http'
@@ -272,4 +273,23 @@ test('remote roles count as open to Indonesia only when the listing hires there'
   for (const [location, text] of open) assert.equal(remoteOpenToIndonesia(location, text), true, location + ': ' + text)
   for (const [location, text] of closed)
     assert.equal(remoteOpenToIndonesia(location, text), false, location + ': ' + text)
+})
+
+test('marks internships, junior titles, and graduate-friendly text as entry level', () => {
+  assert.equal(entryLevel('internship', 'Senior Software Engineer Intern', ''), true)
+  for (const title of [
+    'Junior Backend Developer',
+    'Associate Product Manager',
+    'Graduate Software Engineer',
+    'Software Engineer I',
+  ])
+    assert.equal(entryLevel('full-time', title, ''), true, title)
+  assert.equal(entryLevel('full-time', 'Software Engineer', 'Fresh graduates are welcome to apply.'), true)
+  assert.equal(entryLevel('full-time', 'Software Engineer', 'Pengalaman 0-1 tahun.'), true)
+  assert.equal(entryLevel('contract', 'Mobile Developer', 'Up to 2 years of experience.'), true)
+  assert.equal(entryLevel('full-time', 'Senior Software Engineer', 'Fresh graduates are welcome.'), false)
+  assert.equal(entryLevel('full-time', 'Lead Product Designer', ''), false)
+  assert.equal(entryLevel('full-time', 'Software Engineer II', 'entry-level'), false)
+  assert.equal(entryLevel('full-time', 'Product Manager', 'Fresh graduates welcome.'), false)
+  assert.equal(entryLevel('full-time', 'Software Engineer', 'At least 3 years of experience.'), false)
 })

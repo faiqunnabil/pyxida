@@ -37,6 +37,7 @@ const job: Opportunity = {
   location: 'Jakarta, Indonesia',
   region: 'indonesia',
   openToIndonesia: true,
+  entryLevel: false,
   featured: false,
   field: 'software',
   workMode: null,

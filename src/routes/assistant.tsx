@@ -53,7 +53,7 @@ function Assistant() {
     setPending(true)
     try {
       const { reply } = await askAssistant({ data: { messages: history } })
-      setTurns([...history, { role: 'assistant', content: reply }])
+      setTurns([...history, { role: 'assistant', content: t(reply) }])
     } catch {
       setTurns([
         ...history,

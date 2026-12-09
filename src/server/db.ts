@@ -238,6 +238,20 @@ export async function readVerificationOverview(): Promise<VerificationOverview> 
   return overview
 }
 
+/** Active listings first seen since the given time, oldest first. */
+export async function readNewListings(since: Date): Promise<Opportunity[]> {
+  const result = await database().query<{ items: Opportunity[] }>(
+    `SELECT COALESCE(jsonb_agg(${opportunityJson} ORDER BY first_seen_at, title), '[]'::jsonb) AS items
+     FROM (SELECT DISTINCT ON (lower(title), lower(organization), lower(location))
+             opportunities.*, opportunity_sightings.first_seen_at
+           FROM opportunities JOIN opportunity_sightings USING (id)
+           WHERE ${activeListing} AND first_seen_at >= $1
+           ORDER BY lower(title), lower(organization), lower(location), verified_at DESC, id) AS fresh`,
+    [since],
+  )
+  return result.rows[0].items
+}
+
 /** Every stored listing from one source, so the worker can keep those it verified recently. */
 export async function readSourceOpportunities(sourceKey: string): Promise<Opportunity[]> {
   const result = await database().query<{ items: Opportunity[] }>(

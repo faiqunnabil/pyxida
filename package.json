@@ -16,6 +16,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
     "crawl": "tsx --env-file-if-exists=.env scripts/crawl.ts",
     "worker": "tsx --env-file-if-exists=.env scripts/crawl.ts --watch",
+    "discord:test": "tsx --env-file-if-exists=.env scripts/discord-test.ts",
     "sources": "tsx --env-file-if-exists=.env scripts/sources.ts",
     "test:e2e": "playwright test",
     "e2e:seed": "tsx e2e/seed.ts"

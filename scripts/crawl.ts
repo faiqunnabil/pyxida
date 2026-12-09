@@ -8,12 +8,15 @@ import {
   listDiscoveredSources,
   llmCache,
   pruneLlmCache,
+  readNewListings,
   readSourceOpportunities,
   recordDiscoveryRun,
   replaceSource,
   saveDiscoveredSources,
 } from '../src/server/db'
 import { feedSources } from '../src/server/feeds'
+import { discordConfig, newListingMessages, postDiscord, sourceAlert, sourceChanges } from '../src/server/discord'
+import type { SourceStatus } from '../src/server/discord'
 import { createCrawler, CrawlError } from '../src/server/http'
 import type { Crawler } from '../src/server/http'
 import { jobSources, loadRegistry } from '../src/server/jobs'
@@ -55,6 +58,22 @@ async function aiSources(crawler: Crawler) {
   }))
   const pages = new Map([...discovered, ...officialPages].map((page) => [sourceKey(page.url), page]))
   return [...pages.values()].map((page) => officialPageSource(page, { cache: llmCache }))
+}
+
+async function announce(history: SourceStatus[][], summary: SourceStatus[], startedAt: Date) {
+  const discord = discordConfig()
+  for (const name of discord.invalid) console.error(`${name} is not a Discord webhook URL, so it is not used.`)
+  try {
+    // The first crawl finds the whole catalogue at once, so only later crawls announce new listings.
+    if (discord.listings && history.length)
+      for (const message of newListingMessages(await readNewListings(startedAt), discord.origin))
+        await postDiscord(discord.listings, message)
+    const [previous = [], earlier = []] = history
+    const alert = sourceAlert(sourceChanges(earlier, previous, summary))
+    if (discord.alerts && alert) await postDiscord(discord.alerts, alert)
+  } catch (error) {
+    console.error('Discord:', error instanceof Error ? error.message : error)
+  }
 }
 
 async function crawl() {
@@ -142,11 +161,19 @@ async function crawl() {
       }
     }
     await pruneLlmCache()
+    const history = await client.query<{ summary: SourceStatus[] }>(
+      'SELECT summary FROM verification_runs ORDER BY id DESC LIMIT 2',
+    )
     await client.query('INSERT INTO verification_runs (sources_ok, summary, started_at) VALUES ($1, $2::jsonb, $3)', [
       summary.filter((item) => item.status === 'ok').length,
       JSON.stringify(summary),
       startedAt,
     ])
+    await announce(
+      history.rows.map((row) => row.summary),
+      summary,
+      startedAt,
+    )
     if (summary.length && summary.every((item) => item.status === 'unavailable'))
       throw new Error('No sources could be reached or processed.')
   } finally {

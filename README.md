@@ -55,6 +55,7 @@ Run one crawl by hand with `docker compose run --rm worker npm run crawl`. Logs 
 | `OPENROUTER_API_KEY`         | empty                               | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only.               |
 | `OPENROUTER_MODEL`           | `nvidia/nemotron-3.5-super-vl:free` | Any OpenRouter model with structured output and tool calling.                                                    |
 | `OPENROUTER_FALLBACK_MODELS` | two free models                     | Comma-separated models to try when the main one fails. Only `:free` models are used.                             |
+| `ASSISTANT_DAILY_CALLS`      | `20`                                | Model calls the assistant may make per UTC day, so visitors cannot spend the quota the worker needs.             |
 | `BASE_PATH`                  | `/`                                 | Build-time path to serve the site under, such as `/pyxida/`. Rebuild the web image after changing it.            |
 | `PUBLIC_URL`                 | empty                               | The site's public address, path included, such as `https://example.com/pyxida`, used for feed and Discord links. |
 | `DISCORD_WEBHOOK_URL`        | empty                               | A Discord channel webhook for [notifications](#discord-notifications). Keep it secret.                           |
@@ -109,7 +110,7 @@ uv run python spider.py
 
 ### AI features
 
-Pyxida calls models through [OpenRouter](https://openrouter.ai/). The default free model allows 20 requests a minute and 50 a day, or 1,000 a day once the account has bought $10 of credits. The worker paces itself to the per-minute limit, stops calling the model until the daily quota resets, and caches responses for 30 days. Set `OPENROUTER_MODEL` to a paid model to lift these limits. When the main model is down or rate limited, OpenRouter tries the free models in `OPENROUTER_FALLBACK_MODELS`; the free daily quota is shared by all of them.
+Pyxida calls models through [OpenRouter](https://openrouter.ai/). The default free model allows 20 requests a minute and 50 a day, or 1,000 a day once the account has bought $10 of credits. The worker paces itself to the per-minute limit, stops calling the model until the daily quota resets, and caches responses for 30 days. Set `OPENROUTER_MODEL` to a paid model to lift these limits. When the main model is down or rate limited, OpenRouter tries the free models in `OPENROUTER_FALLBACK_MODELS`; the free daily quota is shared by all of them. The assistant stops after `ASSISTANT_DAILY_CALLS` model calls a day (each question takes up to four), leaving the rest of the quota for the worker.
 
 - **Official page extraction.** For programme sites without a feed, the model picks listing links by number and quotes the deadline sentence. A call is published only if the quote appears word for word on the page, the parsed date matches, and the application link is one the page offers.
 - **Listing review.** Listings are checked for closure notices and fee requests, and get a short summary when the source has none. With a free model, only jobs whose board omits the employment type are sent. A listing is dropped only when the model quotes the sentence that proves it.

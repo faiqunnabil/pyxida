@@ -76,6 +76,7 @@ services:
       <<: [*database-env, *openrouter-env]
       PUBLIC_URL: ${PUBLIC_URL:-}
       CRAWL_INTERVAL_MINUTES: ${CRAWL_INTERVAL_MINUTES:-180}
+      ASSISTANT_DAILY_CALLS: ${ASSISTANT_DAILY_CALLS:-20}
       NITRO_HOST: 0.0.0.0
       NITRO_PORT: 3000
     ports:

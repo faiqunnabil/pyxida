@@ -18,7 +18,9 @@ RESERVED = {"embed", "v1", "api", "jobs", "job_app", "b", "meeting", "search"}
 TECH_ROLE = re.compile(
     r"\b(?:software|backend|back[- ]end|frontend|front[- ]end|full[- ]?stack|web develop\w*|developer|"
     r"devops|devsecops|site reliability|sre|cloud|infrastructure|platform engineer\w*|kubernetes|"
-    r"network\w*|embedded|firmware|iot|2d (?:artist|animator|illustrator))\b",
+    r"network\w*|embedded|firmware|iot|2d (?:artist|animator|illustrator)|programmer|"
+    r"(?:qa|test|quality assurance|mobile|android|ios) engineer|tester|sdet|"
+    r"system administrator|sysadmin)\b",
     re.I,
 )
 INDONESIA = re.compile(

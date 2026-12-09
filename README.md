@@ -12,7 +12,7 @@
   <img alt="The Pyxida catalogue with search, location and field filters, and featured opportunities" src=".github/assets/catalog-light.png">
 </picture>
 
-Pyxida is an English-language catalogue of opportunities in software engineering, cloud and infrastructure, networking, IoT, and 2D art. A worker crawls official job boards, programme pages, and feeds, and publishes a listing only after it has matched the official listing and its application page. Anything it cannot verify stays out.
+Pyxida is an English-language catalogue of opportunities in software engineering, mobile development, cloud and infrastructure, networking, IoT, UI/UX design, product and project management, and 2D art. A worker crawls official job boards, programme pages, and feeds, and publishes a listing only after it has matched the official listing and its application page. Anything it cannot verify stays out.
 
 ## Features
 
@@ -20,12 +20,12 @@ Pyxida is an English-language catalogue of opportunities in software engineering
 - **1,400+ job boards:** 33 curated employers plus a registry of Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, and Kalibrr boards that rebuilds itself every week.
 - **Evidence on every listing:** the source, the official listing, the application page, and the deadline check, each linked.
 - **Search** that ranks title matches first, accepts words in any order, tolerates small typos, and supports `"exact phrases"`, `-exclusions`, and `or`.
-- **Filters:** Indonesia or international, field, deadline window, and work mode including "Remote, open to Indonesia", with "New" badges for listings first seen in the last 48 hours and "Closes in N days" badges for the last three days. Search and filters live in the URL, so any view can be shared or bookmarked.
+- **Filters:** Indonesia or international, field, deadline window, and work mode including "Remote, open to Indonesia", and "Fresh graduate friendly" jobs, with "New" badges for listings first seen in the last 48 hours and "Closes in N days" badges for the last three days. Search and filters live in the URL, so any view can be shared or bookmarked.
 - **Organization pages** at `/company/<name>` with every open opportunity from one organization.
-- **Upcoming programmes** at `/upcoming`: when LPDP, Beasiswa Indonesia Bangkit, Rekrutmen Bersama BUMN, and MagangHub usually open, each past round linked to its source, with calendar reminders a week before the expected date.
+- **Upcoming programmes** at `/upcoming`: when LPDP, Beasiswa Indonesia Bangkit, Beasiswa Unggulan, Australia Awards, Chevening, Rekrutmen Bersama BUMN, and MagangHub usually open, each past round linked to its source, with calendar reminders a week before the expected date.
 - **Listing pages** with similar opportunities, link previews for chat apps and social sites, and a link to report a wrong listing as a GitHub issue.
 - **Saved listings** kept in the browser, without an account, at `/saved`, with one calendar file for all their deadlines.
-- **Feeds:** RSS at `/feed.xml` and an iCalendar deadline feed at `/calendar.ics`. Both take the same filters as the catalogue (`category`, `q`, `region`, `field`, `mode`, `due`), so "Follow this search" works as an alert without an account.
+- **Feeds:** RSS at `/feed.xml` and an iCalendar deadline feed at `/calendar.ics`. Both take the same filters as the catalogue (`category`, `q`, `region`, `field`, `mode`, `level`, `due`), so "Follow this search" works as an alert without an account.
 - **Ask Pyxida:** an assistant that answers questions through tool calls over the same search as the catalogue.
 - **Accessible by default:** follows the system light or dark setting with a header toggle that remembers your choice, respects reduced motion, and is checked against WCAG 2 AA in CI.
 
@@ -62,7 +62,7 @@ The crawler follows `robots.txt` and crawl delays, keeps a minimum gap between r
 
 ### Search
 
-Search, filters, sorting, and paging run in PostgreSQL, and each page loads 15 listings at a time. A generated `tsvector` column weights the title above the organization, subtype, and field, then location, then description, and a GIN index serves `websearch_to_tsquery`. When the full-text query finds nothing for a word, `pg_trgm` word similarity (threshold 0.5) on the title, organization, and location catches typos and partial words. Every word must match one way or the other. Queries with quotes, `-word`, or `or` use full-text search only, so exclusions stay exact.
+Search, filters, sorting, and paging run in PostgreSQL, and each page loads 15 listings at a time. A generated `tsvector` column weights the title above the organization, subtype, and field, then location, then description, and a GIN index serves `websearch_to_tsquery`. When the full-text query finds nothing for a word, `pg_trgm` word similarity (threshold 0.5) on the title, organization, and location catches typos and partial words. Every word must match one way or the other. Each word, or a known phrase such as "keamanan siber", also matches its English and Indonesian alternatives (magang and internship, jaringan and network), and filler words such as "lowongan" are dropped. Queries with quotes, `-word`, or `or` use full-text search only, so exclusions stay exact.
 
 ### Sources
 

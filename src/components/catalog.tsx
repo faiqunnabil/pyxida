@@ -32,6 +32,15 @@ function Deadline({ item }: { item: Listing }) {
   )
 }
 
+const closingDays = 3
+
+function ClosingSoon({ deadline, now }: { deadline: string | null; now: number }) {
+  if (!deadline) return null
+  const days = Math.ceil((Date.parse(deadline) - now) / 86_400_000)
+  if (days < 0 || days > closingDays) return null
+  return <span className="closing-badge">{days <= 1 ? 'Closes today' : `Closes in ${days} days`}</span>
+}
+
 export function ResultItem({ item, now }: { item: Listing; now: number }) {
   return (
     <li>
@@ -56,6 +65,7 @@ export function ResultItem({ item, now }: { item: Listing; now: number }) {
             {item.title}
           </Link>
           {isNew(item, now) && <span className="new-badge">New</span>}
+          <ClosingSoon deadline={item.deadline} now={now} />
         </h3>
       </div>
       <div className="result-meta">

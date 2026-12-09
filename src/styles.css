@@ -546,6 +546,18 @@ svg {
 .result-copy p span {
   margin-inline: 3px;
 }
+.closing-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  color: var(--green);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
 .new-badge {
   display: inline-block;
   margin-left: 8px;

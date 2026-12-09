@@ -1025,3 +1025,37 @@ svg {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  a,
+  button,
+  select,
+  .search-field {
+    transition:
+      color 120ms ease,
+      background-color 120ms ease,
+      border-color 120ms ease,
+      outline-color 120ms ease;
+  }
+  .result-list li,
+  .feature {
+    animation: rise-in 180ms ease-out both;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 160ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}

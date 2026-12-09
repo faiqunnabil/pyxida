@@ -14,6 +14,7 @@ import { Route as SectionRouteImport } from './routes/$section'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as CalendarDoticsRouteImport } from './routes/calendar[.]ics'
 import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
+import { Route as SavedRouteImport } from './routes/saved'
 import { Route as UpcomingRouteImport } from './routes/upcoming'
 import { Route as UpcomingDoticsRouteImport } from './routes/upcoming[.]ics'
 import { Route as VerificationRouteImport } from './routes/verification'
@@ -45,6 +46,11 @@ const CalendarDoticsRoute = CalendarDoticsRouteImport.update({
 const FeedDotxmlRoute = FeedDotxmlRouteImport.update({
   id: '/feed.xml',
   path: '/feed.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SavedRoute = SavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UpcomingRoute = UpcomingRouteImport.update({
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/assistant': typeof AssistantRoute
   '/calendar.ics': typeof CalendarDoticsRoute
   '/feed.xml': typeof FeedDotxmlRoute
+  '/saved': typeof SavedRoute
   '/upcoming': typeof UpcomingRoute
   '/upcoming.ics': typeof UpcomingDoticsRoute
   '/verification': typeof VerificationRoute
@@ -103,6 +110,7 @@ export interface FileRoutesByTo {
   '/assistant': typeof AssistantRoute
   '/calendar.ics': typeof CalendarDoticsRoute
   '/feed.xml': typeof FeedDotxmlRoute
+  '/saved': typeof SavedRoute
   '/upcoming': typeof UpcomingRoute
   '/upcoming.ics': typeof UpcomingDoticsRoute
   '/verification': typeof VerificationRoute
@@ -118,6 +126,7 @@ export interface FileRoutesById {
   '/assistant': typeof AssistantRoute
   '/calendar.ics': typeof CalendarDoticsRoute
   '/feed.xml': typeof FeedDotxmlRoute
+  '/saved': typeof SavedRoute
   '/upcoming': typeof UpcomingRoute
   '/upcoming.ics': typeof UpcomingDoticsRoute
   '/verification': typeof VerificationRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/calendar.ics'
     | '/feed.xml'
+    | '/saved'
     | '/upcoming'
     | '/upcoming.ics'
     | '/verification'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/calendar.ics'
     | '/feed.xml'
+    | '/saved'
     | '/upcoming'
     | '/upcoming.ics'
     | '/verification'
@@ -162,6 +173,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/calendar.ics'
     | '/feed.xml'
+    | '/saved'
     | '/upcoming'
     | '/upcoming.ics'
     | '/verification'
@@ -177,6 +189,7 @@ export interface RootRouteChildren {
   AssistantRoute: typeof AssistantRoute
   CalendarDoticsRoute: typeof CalendarDoticsRoute
   FeedDotxmlRoute: typeof FeedDotxmlRoute
+  SavedRoute: typeof SavedRoute
   UpcomingRoute: typeof UpcomingRoute
   UpcomingDoticsRoute: typeof UpcomingDoticsRoute
   VerificationRoute: typeof VerificationRoute
@@ -221,6 +234,13 @@ declare module '@tanstack/react-router' {
       path: '/feed.xml'
       fullPath: '/feed.xml'
       preLoaderRoute: typeof FeedDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saved': {
+      id: '/saved'
+      path: '/saved'
+      fullPath: '/saved'
+      preLoaderRoute: typeof SavedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/upcoming': {
@@ -281,6 +301,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssistantRoute: AssistantRoute,
   CalendarDoticsRoute: CalendarDoticsRoute,
   FeedDotxmlRoute: FeedDotxmlRoute,
+  SavedRoute: SavedRoute,
   UpcomingRoute: UpcomingRoute,
   UpcomingDoticsRoute: UpcomingDoticsRoute,
   VerificationRoute: VerificationRoute,

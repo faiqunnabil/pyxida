@@ -107,6 +107,9 @@ function Root() {
               <Link className="method-link" to="/verification">
                 Sources and verification
               </Link>
+              <Link className="method-link" to="/saved">
+                Saved
+              </Link>
               <ThemeToggle />
             </div>
             <details className="mobile-menu" key={pathname}>
@@ -123,6 +126,9 @@ function Root() {
                 </Link>
                 <Link to="/verification" onClick={closeOnCurrentLink} onKeyDown={closeOnEscape}>
                   Sources and verification
+                </Link>
+                <Link to="/saved" onClick={closeOnCurrentLink} onKeyDown={closeOnEscape}>
+                  Saved listings
                 </Link>
               </nav>
             </details>

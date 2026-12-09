@@ -7,6 +7,11 @@ All notable changes to this project will be documented here. The format follows 
 ### Added
 
 - An upcoming programmes page for seasonal national programmes, with sourced past rounds, expected next openings, and iCalendar reminders at `/upcoming.ics`.
+- RSS and calendar feeds that follow the catalogue's search and filters, linked as "Follow this search".
+- Saved listings kept in the browser at `/saved`, with a calendar export of their deadlines.
+- Similar opportunities, link preview tags, and a "Report a problem" link on each listing page.
+- "Closes in N days" badges for listings that close within three days.
+- An MIT license.
 - A dark mode toggle in the header that overrides the system setting and is remembered across visits.
 - Catalogue search in PostgreSQL with weighted full-text ranking, typo tolerance through `pg_trgm`, and `"phrases"`, `-exclusions`, and `or`.
 - Search and filters are kept in the page URL, so a filtered view can be shared or bookmarked.
@@ -40,6 +45,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Changed
 
+- The assistant searches with the catalogue's full-text and typo-tolerant ranking.
 - Catalogue pages load 15 listings at a time from the server instead of the whole catalogue, so the first page sends about 26 KB instead of 1.25 MB.
 - Listing pages fetch only their own listing from the server instead of the whole catalogue.
 - Catalogue pages receive only the fields the list shows, which cuts the page data by about 60%.

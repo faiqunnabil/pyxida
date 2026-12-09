@@ -20,11 +20,13 @@ Pyxida is an English-language catalogue of opportunities in software engineering
 - **1,300+ job boards:** 33 curated employers plus a registry of Greenhouse, Lever, Ashby, and Kalibrr boards that rebuilds itself every week.
 - **Evidence on every listing:** the source, the official listing, the application page, and the deadline check, each linked.
 - **Search** that ranks title matches first, accepts words in any order, tolerates small typos, and supports `"exact phrases"`, `-exclusions`, and `or`.
-- **Filters:** Indonesia or international, field, deadline window, work mode, and a "New" badge for listings first seen in the last 48 hours. Search and filters live in the URL, so any view can be shared or bookmarked.
+- **Filters:** Indonesia or international, field, deadline window, and work mode, with "New" badges for listings first seen in the last 48 hours and "Closes in N days" badges for the last three days. Search and filters live in the URL, so any view can be shared or bookmarked.
 - **Organization pages** at `/company/<name>` with every open opportunity from one organization.
 - **Upcoming programmes** at `/upcoming`: when LPDP, Beasiswa Indonesia Bangkit, Rekrutmen Bersama BUMN, and MagangHub usually open, each past round linked to its source, with calendar reminders a week before the expected date.
-- **Feeds:** RSS at `/feed.xml` and an iCalendar deadline feed at `/calendar.ics`, both filterable by `?category=`, plus a per-listing calendar file.
-- **Ask Pyxida:** an assistant that answers questions from the current catalogue through tool calls.
+- **Listing pages** with similar opportunities, link previews for chat apps and social sites, and a link to report a wrong listing as a GitHub issue.
+- **Saved listings** kept in the browser, without an account, at `/saved`, with one calendar file for all their deadlines.
+- **Feeds:** RSS at `/feed.xml` and an iCalendar deadline feed at `/calendar.ics`. Both take the same filters as the catalogue (`category`, `q`, `region`, `field`, `mode`, `due`), so "Follow this search" works as an alert without an account.
+- **Ask Pyxida:** an assistant that answers questions through tool calls over the same search as the catalogue.
 - **Accessible by default:** follows the system light or dark setting with a header toggle that remembers your choice, respects reduced motion, and is checked against WCAG 2 AA in CI.
 
 ## Quick start
@@ -140,3 +142,7 @@ TanStack Start serves the React catalogue and reads PostgreSQL on the server, so
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE)

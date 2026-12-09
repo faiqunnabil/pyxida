@@ -39,3 +39,45 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest -q
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: pyxida_e2e
+          POSTGRES_USER: pyxida
+          POSTGRES_PASSWORD: pyxida
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pyxida -d pyxida_e2e"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: pyxida
+      PGPASSWORD: pyxida
+      PGDATABASE: pyxida_e2e
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: npx tsx scripts/migrate.ts
+      - run: npm run e2e:seed
+      - run: npm run build
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7

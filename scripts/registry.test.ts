@@ -68,6 +68,91 @@ test('Kalibrr company sources keep only rows from that employer', async () => {
   )
 })
 
+test('Workable, Recruitee and Teamtailor boards list jobs with their own listing and application pages', async () => {
+  const bodies: Record<string, string> = {
+    'apply.workable.com': JSON.stringify({
+      name: 'Ajaib',
+      jobs: [
+        {
+          title: 'Backend Engineer',
+          shortcode: 'AB12CD34EF',
+          city: 'Jakarta',
+          country: 'Indonesia',
+          employment_type: 'Full-time',
+          telecommuting: true,
+        },
+        {
+          title: 'Backend Engineer',
+          shortcode: '../x',
+          city: 'Jakarta',
+          country: 'Indonesia',
+          employment_type: 'Full-time',
+        },
+      ],
+    }),
+    'acme.recruitee.com': JSON.stringify({
+      offers: [
+        {
+          title: 'Frontend Developer',
+          status: 'published',
+          careers_url: 'https://acme.recruitee.com/o/frontend-developer',
+          careers_apply_url: 'https://acme.recruitee.com/o/frontend-developer/c/new',
+          location: 'Bandung, Indonesia',
+          employment_type_code: 'fulltime',
+          hybrid: true,
+        },
+        {
+          title: 'Frontend Developer',
+          status: 'published',
+          careers_url: 'https://elsewhere.example/o/frontend-developer',
+          careers_apply_url: 'https://acme.recruitee.com/o/frontend-developer/c/new',
+          location: 'Bandung, Indonesia',
+          employment_type_code: 'fulltime',
+        },
+      ],
+    }),
+    'wiser.teamtailor.com': `<?xml version="1.0"?><rss xmlns:tt="https://teamtailor.com/locations"><channel><title>Wiser</title>
+      <item><title>Software Engineer Intern</title><link>https://wiser.teamtailor.com/jobs/12-software-engineer</link>
+      <remoteStatus>fully</remoteStatus><tt:locations><tt:location><tt:city>Jakarta</tt:city><tt:country>Indonesia</tt:country></tt:location></tt:locations>
+      <tt:department>Engineering</tt:department></item></channel></rss>`,
+  }
+  const crawler = {
+    get: async (url: string) => ({ url: new URL(url), body: bodies[new URL(url).hostname] }),
+  } as unknown as Crawler
+  const sources = registrySources(
+    [
+      { ats: 'workable', board: 'ajaib', company: 'Ajaib', indonesia: true },
+      { ats: 'recruitee', board: 'acme', company: 'Acme', indonesia: true },
+      { ats: 'teamtailor', board: 'wiser', company: 'Wiser', indonesia: true },
+    ],
+    new Set(),
+  )
+  const found = (await Promise.all(sources.map((source) => source.discover(crawler)))).flat()
+  assert.deepEqual(
+    found.map(({ key, listingUrl, location, workMode }) => ({ key, listingUrl, location, workMode })),
+    [
+      {
+        key: 'recruitee-acme:/o/frontend-developer',
+        listingUrl: 'https://acme.recruitee.com/o/frontend-developer',
+        location: 'Bandung, Indonesia',
+        workMode: 'hybrid',
+      },
+      {
+        key: 'workable-ajaib:AB12CD34EF',
+        listingUrl: 'https://apply.workable.com/ajaib/j/AB12CD34EF/',
+        location: 'Jakarta, Indonesia',
+        workMode: 'remote',
+      },
+      {
+        key: 'teamtailor-wiser:/jobs/12-software-engineer',
+        listingUrl: 'https://wiser.teamtailor.com/jobs/12-software-engineer',
+        location: 'Jakarta, Indonesia',
+        workMode: 'remote',
+      },
+    ],
+  )
+})
+
 test('the committed registry is valid, large and free of duplicate sources', () => {
   const keys = jobSources().map((source) => source.key.toLowerCase())
   assert.equal(new Set(keys).size, keys.length)

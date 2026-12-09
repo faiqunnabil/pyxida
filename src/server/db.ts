@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg'
 import { isFiltered, pageSize, type ListingQuery } from '../listing-search'
 import type { Catalog, Category, Listing, Opportunity, VerificationOverview } from '../opportunity'
 import { crawlIntervalMinutes } from './crawl-config'
+import { searchGroups } from './search-terms'
 import type { LlmCache } from './llm'
 
 let pool: pg.Pool | undefined
@@ -89,7 +90,7 @@ export async function searchListings(query: ListingQuery): Promise<ListingPage> 
   const empty = { items: [], total: 0, featured: [], lastRun: null, available: false }
   if (!hasDatabaseConfig()) return empty
   const term = query.q?.toLowerCase() ?? ''
-  const fuzzyWords = /"|(^|\s)-|\bor\b/.test(term) ? [] : term.split(/\s+/).filter(Boolean).slice(0, 8)
+  const groups = searchGroups(term)
   const dueBy = query.due ? new Date(Date.now() + query.due * 86_400_000) : null
   try {
     const result = await database().query<Omit<ListingPage, 'available'>>(
@@ -98,7 +99,7 @@ export async function searchListings(query: ListingQuery): Promise<ListingPage> 
         SELECT DISTINCT ON (lower(title), lower(organization), lower(location))
           opportunities.*, opportunity_sightings.first_seen_at,
           CASE WHEN $1 = '' THEN 0
-            ELSE ts_rank_cd(search, websearch_to_tsquery('english', $1)) + word_similarity($1, search_text) END AS rank
+            ELSE ts_rank_cd(search, websearch_to_tsquery('english', $10)) + word_similarity($1, search_text) END AS rank
         FROM opportunities LEFT JOIN opportunity_sightings USING (id)
         WHERE ${activeListing}
           AND ($2::text IS NULL OR category = $2) AND ($3::text IS NULL OR region = $3)
@@ -106,7 +107,10 @@ export async function searchListings(query: ListingQuery): Promise<ListingPage> 
           AND ($6::timestamptz IS NULL OR deadline <= $6) AND ($9::text IS NULL OR entry_level)
           AND ($1 = '' OR search @@ websearch_to_tsquery('english', $1) OR (cardinality($8::text[]) > 0 AND NOT EXISTS (
             SELECT 1 FROM unnest($8::text[]) AS word
-            WHERE NOT (search @@ plainto_tsquery('english', word) OR word <% search_text)
+            WHERE NOT EXISTS (
+              SELECT 1 FROM unnest(string_to_array(word, '|')) AS alternative
+              WHERE search @@ plainto_tsquery('english', alternative) OR alternative <% search_text
+            )
           )))
         ORDER BY lower(title), lower(organization), lower(location), verified_at DESC, id
       )
@@ -126,8 +130,9 @@ export async function searchListings(query: ListingQuery): Promise<ListingPage> 
         query.mode ?? null,
         dueBy,
         query.limit ?? pageSize,
-        fuzzyWords,
+        groups.map((group) => group.join('|')),
         query.level ?? null,
+        groups.length ? groups.flat().join(' or ') : term,
       ],
     )
     return { ...result.rows[0], available: true }

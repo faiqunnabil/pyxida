@@ -11,7 +11,7 @@ import {
   workModeInfo,
   workModes,
 } from '../opportunity'
-import type { Catalog, Category, Field, Opportunity, Region, WorkMode } from '../opportunity'
+import type { Category, Field, Listing, ListingCatalog, Region, WorkMode } from '../opportunity'
 
 const pageSize = 15
 const deadlineWindows = { any: 'Any deadline', '7': 'Closing within 7 days', '30': 'Closing within 30 days' }
@@ -25,7 +25,7 @@ export function dateLabel(value: string, withTime = false) {
   }).format(new Date(value))
 }
 
-function Deadline({ item }: { item: Opportunity }) {
+function Deadline({ item }: { item: Listing }) {
   return (
     <span className="deadline">
       <CalendarDays size={15} aria-hidden="true" />
@@ -34,7 +34,7 @@ function Deadline({ item }: { item: Opportunity }) {
   )
 }
 
-export function ResultItem({ item, now }: { item: Opportunity; now: number }) {
+export function ResultItem({ item, now }: { item: Listing; now: number }) {
   return (
     <li>
       <span className="category-marker" aria-hidden="true">
@@ -72,7 +72,7 @@ export function ResultItem({ item, now }: { item: Opportunity; now: number }) {
   )
 }
 
-function Featured({ items, category }: { items: Opportunity[]; category?: Category }) {
+function Featured({ items, category }: { items: Listing[]; category?: Category }) {
   const featured = items.filter((item) => item.featured)
   const distinct = featured.filter(
     (item, index) =>
@@ -114,7 +114,7 @@ function Featured({ items, category }: { items: Opportunity[]; category?: Catego
   )
 }
 
-export function CatalogScreen({ catalog, category }: { catalog: Catalog; category?: Category }) {
+export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; category?: Category }) {
   const [query, setQuery] = useState('')
   const [region, setRegion] = useState<Region | 'all'>('all')
   const [sort, setSort] = useState('recent')

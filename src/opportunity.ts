@@ -149,6 +149,20 @@ export type Opportunity = {
 
 export type Catalog = { items: Opportunity[]; sourceCount: number; lastRun: string | null; available: boolean }
 
+/** A catalogue entry without the evidence and links that only the listing page shows. */
+export type Listing = Omit<Opportunity, 'evidence' | 'review' | 'listingUrl' | 'applicationUrl' | 'verifiedAt'>
+
+export type ListingCatalog = Omit<Catalog, 'items'> & { items: Listing[] }
+
+export const toListing = ({
+  evidence: _evidence,
+  review: _review,
+  listingUrl: _listingUrl,
+  applicationUrl: _applicationUrl,
+  verifiedAt: _verifiedAt,
+  ...listing
+}: Opportunity): Listing => listing
+
 export type VerificationOverview = {
   intervalMinutes: number
   lastRun: {

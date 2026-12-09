@@ -88,5 +88,6 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Security
 
+- The assistant makes at most `ASSISTANT_DAILY_CALLS` model calls per day (20 by default), so anonymous visitors can no longer use up the free OpenRouter quota the worker relies on.
 - The crawler connects only to public IP addresses and validates every redirect, including `robots.txt` redirects.
 - The assistant renders only links to catalogue pages.

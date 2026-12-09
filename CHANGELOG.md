@@ -6,6 +6,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- An upcoming programmes page for seasonal national programmes, with sourced past rounds, expected next openings, and iCalendar reminders at `/upcoming.ics`.
 - A dark mode toggle in the header that overrides the system setting and is remembered across visits.
 - Catalogue search in PostgreSQL with weighted full-text ranking, typo tolerance through `pg_trgm`, and `"phrases"`, `-exclusions`, and `or`.
 - Search and filters are kept in the page URL, so a filtered view can be shared or bookmarked.

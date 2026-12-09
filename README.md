@@ -22,6 +22,7 @@ Pyxida is an English-language catalogue of opportunities in software engineering
 - **Search** that ranks title matches first, accepts words in any order, tolerates small typos, and supports `"exact phrases"`, `-exclusions`, and `or`.
 - **Filters:** Indonesia or international, field, deadline window, work mode, and a "New" badge for listings first seen in the last 48 hours. Search and filters live in the URL, so any view can be shared or bookmarked.
 - **Organization pages** at `/company/<name>` with every open opportunity from one organization.
+- **Upcoming programmes** at `/upcoming`: when LPDP, Beasiswa Indonesia Bangkit, Rekrutmen Bersama BUMN, and MagangHub usually open, each past round linked to its source, with calendar reminders a week before the expected date.
 - **Feeds:** RSS at `/feed.xml` and an iCalendar deadline feed at `/calendar.ics`, both filterable by `?category=`, plus a per-listing calendar file.
 - **Ask Pyxida:** an assistant that answers questions from the current catalogue through tool calls.
 - **Accessible by default:** follows the system light or dark setting with a header toggle that remembers your choice, respects reduced motion, and is checked against WCAG 2 AA in CI.

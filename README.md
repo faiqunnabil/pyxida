@@ -45,18 +45,25 @@ Run one crawl by hand with `docker compose run --rm worker npm run crawl`. Logs 
 
 ## Configuration
 
-| Variable                 | Default                             | Purpose                                                                                            |
-| ------------------------ | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`      | none, required                      | Password for the local database.                                                                   |
-| `PYXIDA_PORT`            | `3000`                              | Host port for the web server.                                                                      |
-| `CRAWL_INTERVAL_MINUTES` | `180`                               | Wait between the end of one crawl and the start of the next.                                       |
-| `REGISTRY_INTERVAL_DAYS` | `7`                                 | How often the board registry is rebuilt, from 1 to 30.                                             |
-| `OPENROUTER_API_KEY`     | empty                               | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only. |
-| `OPENROUTER_MODEL`       | `nvidia/nemotron-3.5-super-vl:free` | Any OpenRouter model with structured output and tool calling.                                      |
+| Variable                    | Default                             | Purpose                                                                                            |
+| --------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`         | none, required                      | Password for the local database.                                                                   |
+| `PYXIDA_PORT`               | `3000`                              | Host port for the web server.                                                                      |
+| `CRAWL_INTERVAL_MINUTES`    | `180`                               | Wait between the end of one crawl and the start of the next.                                       |
+| `REGISTRY_INTERVAL_DAYS`    | `7`                                 | How often the board registry is rebuilt, from 1 to 30.                                             |
+| `OPENROUTER_API_KEY`        | empty                               | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only. |
+| `OPENROUTER_MODEL`          | `nvidia/nemotron-3.5-super-vl:free` | Any OpenRouter model with structured output and tool calling.                                      |
+| `PUBLIC_URL`                | empty                               | The site's public address, such as `https://pyxida.example`, used for links in Discord posts.      |
+| `DISCORD_WEBHOOK_URL`       | empty                               | A Discord channel webhook for [notifications](#discord-notifications). Keep it secret.             |
+| `DISCORD_ALERT_WEBHOOK_URL` | `DISCORD_WEBHOOK_URL`               | A separate webhook for source alerts, so a public channel only gets listings.                      |
+
+### Discord notifications
+
+After each crawl, the worker posts the listings first seen in that crawl to `DISCORD_WEBHOOK_URL`, ten to a message and at most 30 per crawl, each linked to its page on `PUBLIC_URL` or, without it, to the official listing. The first crawl on an empty database posts nothing, since everything is new. It also posts when a source that worked fails two crawls in a row, and again when it works. Posts never mention `@everyone`, roles, or users. In Discord, create the webhook under the channel's Settings, Integrations, Webhooks, put it in `.env`, and check it with `npm run discord:test`. A value that is not a `discord.com/api/webhooks/` address is ignored.
 
 ## How verification works
 
-The worker prefers official job-board APIs and uses targeted HTML adapters for institution pages. API listings publish the employer's own fields. HTML adapters need corroboration from a separate official or reviewed page. Every listing must have a supported field, a verifiable employment type, a reachable application path on the organizer's domain or an official form host, and a deadline that has not passed. A listing disappears once it expires or goes 24 hours without being verified again. Unknown work mode stays unclassified instead of being guessed from a city name. A remote role counts as open to Indonesia only when its location is generic (remote, worldwide, APAC, Asia) and its text names Indonesia or hires worldwide or in Asia without a residency, work-permit, or "US only" rule; anything unclear counts as not open.
+The worker prefers official job-board APIs and uses targeted HTML adapters for institution pages. API listings publish the employer's own fields. HTML adapters need corroboration from a separate official or reviewed page. Every listing must have a supported field, a verifiable employment type, a reachable application path on the organizer's domain or an official form host, and a deadline that has not passed. A listing disappears once it expires or goes 24 hours without being verified again. A listing still on its board keeps its last verification for 6 to 12 hours, different for each listing, so each crawl re-checks only part of the catalogue. A source that cannot be reached keeps its listings until they expire. Unknown work mode stays unclassified instead of being guessed from a city name. A remote role counts as open to Indonesia only when its location is generic (remote, worldwide, APAC, Asia) and its text names Indonesia or hires worldwide or in Asia without a residency, work-permit, or "US only" rule; anything unclear counts as not open.
 
 The crawler follows `robots.txt` and crawl delays, keeps a minimum gap between requests to each host, only connects to public addresses, and checks every DNS answer at connect time. A PostgreSQL advisory lock keeps two workers from replacing the catalogue at once. The [verification page](http://localhost:3000/verification) shows the latest run, its duration, the slowest sources, and sources that published nothing recently.
 

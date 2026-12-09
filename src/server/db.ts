@@ -67,7 +67,12 @@ export async function readVerificationOverview(): Promise<VerificationOverview> 
         (SELECT coalesce(sum((source ->> 'discovered')::int), 0)::int FROM jsonb_array_elements(summary) AS source)
           AS discovered,
         (SELECT coalesce(sum((source ->> 'verified')::int), 0)::int FROM jsonb_array_elements(summary) AS source)
-          AS verified
+          AS verified,
+        round(extract(epoch FROM finished_at - started_at) / 60)::int AS "durationMinutes",
+        (SELECT coalesce(jsonb_agg(jsonb_build_object('source', slow ->> 'source',
+            'seconds', round((slow ->> 'durationMs')::numeric / 1000))), '[]'::jsonb)
+          FROM (SELECT source AS slow FROM jsonb_array_elements(summary) AS source WHERE source ? 'durationMs'
+            ORDER BY (source ->> 'durationMs')::int DESC LIMIT 5) AS slowest) AS "slowestSources"
       FROM verification_runs ORDER BY finished_at DESC, id DESC LIMIT 1
     `)
     overview.lastRun = result.rows[0] ?? null

@@ -65,6 +65,7 @@ async function crawl() {
       return
     }
 
+    const startedAt = new Date()
     const crawler = createCrawler()
     const boards = await loadRegistry()
     console.log(JSON.stringify({ event: 'registry_loaded', boards: boards.length }))
@@ -74,6 +75,7 @@ async function crawl() {
       const scans = await Promise.all(
         sources.slice(start, start + 4).map(async (source) => {
           const rejected: Record<string, number> = {}
+          const began = performance.now()
           try {
             const candidates = await source.discover(crawler)
             const verified: Opportunity[] = []
@@ -99,6 +101,7 @@ async function crawl() {
               verified,
               rejected,
               error: undefined,
+              durationMs: Math.round(performance.now() - began),
             }
           } catch (error) {
             return {
@@ -113,6 +116,7 @@ async function crawl() {
                   : error instanceof Error
                     ? error.message
                     : 'source could not be processed',
+              durationMs: Math.round(performance.now() - began),
             }
           }
         }),
@@ -126,9 +130,10 @@ async function crawl() {
       }
     }
     await pruneLlmCache()
-    await client.query('INSERT INTO verification_runs (sources_ok, summary) VALUES ($1, $2::jsonb)', [
+    await client.query('INSERT INTO verification_runs (sources_ok, summary, started_at) VALUES ($1, $2::jsonb, $3)', [
       summary.filter((item) => item.status === 'ok').length,
       JSON.stringify(summary),
+      startedAt,
     ])
     if (summary.length && summary.every((item) => item.status === 'unavailable'))
       throw new Error('No sources could be reached or processed.')

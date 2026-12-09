@@ -50,7 +50,25 @@ function Method() {
               <dt>Passed verification</dt>
               <dd>{lastRun.verified}</dd>
             </div>
+            {lastRun.durationMinutes !== null && (
+              <div>
+                <dt>Crawl duration</dt>
+                <dd>{lastRun.durationMinutes} min</dd>
+              </div>
+            )}
           </dl>
+          {lastRun.slowestSources.length > 0 && (
+            <details className="quiet-sources">
+              <summary>Slowest sources in this crawl</summary>
+              <ul>
+                {lastRun.slowestSources.map((item) => (
+                  <li key={item.source}>
+                    <code>{item.source}</code> · {item.seconds} s
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {quietSources.length > 0 && (
             <details className="quiet-sources">
               <summary>

@@ -352,6 +352,9 @@ svg {
   gap: clamp(24px, 3.4vw, 46px);
   padding-block: 25px 65px;
 }
+.catalog-layout.single {
+  grid-template-columns: minmax(0, 1fr);
+}
 .featured-section {
   border-left: 1px solid var(--rule);
   padding-left: 18px;
@@ -432,29 +435,15 @@ svg {
 .result-meta svg {
   margin-top: 2px;
 }
-.featured-empty {
-  border: 1px dashed var(--rule);
-  padding: 17px 19px;
-  color: var(--muted);
-  margin-bottom: 0;
-}
-
-.work-modes {
-  margin-bottom: 15px;
-}
-.work-modes legend {
-  padding: 0;
-  margin-bottom: 5px;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-.work-modes .experience {
-  margin-top: 12px;
-}
 .mode-note {
   color: var(--muted);
   font-size: 0.87rem;
-  margin: 8px 0 0;
+  margin: -5px 0 15px;
+}
+.reset-filters {
+  min-height: 44px;
+  padding-inline: 4px;
+  font-size: 0.9rem;
 }
 .featured-jump {
   display: none;
@@ -466,20 +455,14 @@ svg {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   margin-bottom: 15px;
 }
-.filter-buttons {
+.results-tools {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
+  align-items: center;
+  gap: 12px;
 }
-.filter-buttons button,
 .sort select {
   background: var(--white);
   border: 1px solid var(--rule);
@@ -488,24 +471,18 @@ svg {
   min-height: 44px;
   font-size: 0.9rem;
 }
-.filter-buttons button:hover,
-.sort select:hover {
+.sort select:hover,
+.sort.active select {
   border-color: var(--ink);
 }
-.filter-buttons button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--white);
-  border-color: var(--ink);
+.sort.active select {
+  box-shadow: inset 0 0 0 1px var(--ink);
+  font-weight: 600;
 }
 .sort {
   position: relative;
   display: inline-flex;
   align-items: center;
-}
-.select-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
 }
 .sort select {
   appearance: none;
@@ -1086,10 +1063,12 @@ svg {
   .featured-grid {
     grid-template-columns: 1fr;
   }
-  .select-filters {
+  .filters {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
+  }
+  .filters .reset-filters {
+    justify-self: start;
   }
   .sort select {
     width: 100%;

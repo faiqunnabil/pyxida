@@ -120,31 +120,55 @@ function Featured({ items, category }: { items: Listing[]; category?: Category }
       <div className="section-heading">
         <h2 id="featured">{t(category ? categoryInfo[category].group : 'Featured opportunities')}</h2>
       </div>
-      {highlighted.length ? (
-        <div className="featured-grid">
-          {highlighted.map((item) => (
-            <article className="feature" key={item.id}>
-              <p className="feature-org">{item.organization}</p>
-              <h3>
-                <Link to="/opportunity/$id" params={{ id: item.id }}>
-                  {item.title}
-                </Link>
-              </h3>
-              <div className="feature-meta">
-                <span>
-                  <MapPin size={15} aria-hidden="true" />
-                  {item.location}
-                  {item.workMode ? ` · ${t(workModeInfo[item.workMode].name)}` : ''}
-                </span>
-                <Deadline item={item} />
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <p className="featured-empty">{t('No featured listings in this view.')}</p>
-      )}
+      <div className="featured-grid">
+        {highlighted.map((item) => (
+          <article className="feature" key={item.id}>
+            <p className="feature-org">{item.organization}</p>
+            <h3>
+              <Link to="/opportunity/$id" params={{ id: item.id }}>
+                {item.title}
+              </Link>
+            </h3>
+            <div className="feature-meta">
+              <span>
+                <MapPin size={15} aria-hidden="true" />
+                {item.location}
+                {item.workMode ? ` · ${t(workModeInfo[item.workMode].name)}` : ''}
+              </span>
+              <Deadline item={item} />
+            </div>
+          </article>
+        ))}
+      </div>
     </section>
+  )
+}
+
+function FilterSelect({
+  label,
+  value,
+  options,
+  onChange,
+  plain = false,
+}: {
+  label: string
+  value: string
+  options: (readonly [string, string])[]
+  onChange: (value: string) => void
+  plain?: boolean
+}) {
+  return (
+    <label className={`sort${!plain && value !== options[0][0] ? ' active' : ''}`}>
+      <span className="sr-only">{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map(([option, text]) => (
+          <option key={option} value={option}>
+            {text}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={16} aria-hidden="true" />
+    </label>
   )
 }
 
@@ -168,7 +192,15 @@ export function CatalogScreen({
   const t = (text: string) => translate(locale, text)
   const limit = search.limit ?? pageSize
   const showWorkModes = category === 'internship' || category === 'full-time' || category === 'contract'
-  const hasFilters = Boolean(search.q || search.region || search.field || search.mode || search.due)
+  const filtersSet = Boolean(search.region || search.field || search.mode || search.level || search.due)
+  const hasFilters = Boolean(search.q) || filtersSet
+  const notes = [
+    search.mode === 'remote' && 'Check each role for country or time zone restrictions.',
+    search.mode === 'remote-indonesia' &&
+      'Remote roles whose listing hires worldwide or in Asia and sets no residency or work permit rule.',
+    search.level === 'entry' &&
+      'Junior, associate, and graduate titles, or listings that welcome fresh graduates or ask for under two years of experience.',
+  ].filter((note): note is string => Boolean(note))
   const latest = useRef(search)
   const go = (next: ListingSearch) => {
     latest.current = next
@@ -194,6 +226,10 @@ export function CatalogScreen({
   useEffect(() => {
     if (limit > pageSize) results.current?.children[limit - pageSize]?.querySelector<HTMLAnchorElement>('a')?.focus()
   }, [limit])
+
+  function resetFilters() {
+    go({ q: latest.current.q, sort: latest.current.sort })
+  }
 
   function clearFilters() {
     setQuery('')
@@ -262,18 +298,33 @@ export function CatalogScreen({
           <a href={sitePath(`/calendar.ics${feedQuery(search, category)}`)}>{t('Deadline calendar (.ics)')}</a>
         </p>
 
-        <div className="catalog-layout">
+        <div className={`catalog-layout${page.available && page.featured.length > 0 ? '' : ' single'}`}>
           <section className="results" id="catalog-results" aria-labelledby="results-heading">
             <div className="section-heading results-heading">
               <h2 id="results-heading">{t(category ? 'Listings' : 'All opportunities')}</h2>
-              <output>
-                {page.available &&
-                  pick(
-                    locale,
-                    `${page.total.toLocaleString('en-GB')} ${page.total === 1 ? 'result' : 'results'}`,
-                    `${page.total.toLocaleString('id-ID')} hasil`,
-                  )}
-              </output>
+              <div className="results-tools">
+                <output>
+                  {page.available &&
+                    pick(
+                      locale,
+                      `${page.total.toLocaleString('en-GB')} ${page.total === 1 ? 'result' : 'results'}`,
+                      `${page.total.toLocaleString('id-ID')} hasil`,
+                    )}
+                </output>
+                <FilterSelect
+                  label={t('Sort listings')}
+                  value={search.sort ?? 'recent'}
+                  onChange={(value) =>
+                    update({ sort: value === 'recent' ? undefined : (value as 'deadline' | 'newest') })
+                  }
+                  options={[
+                    ['recent', t(search.q ? 'Best match' : 'Recently checked')],
+                    ['deadline', t('Earliest deadline')],
+                    ['newest', t('Newest first')],
+                  ]}
+                  plain
+                />
+              </div>
             </div>
             <div className="search-field">
               <Search size={23} aria-hidden="true" />
@@ -302,133 +353,62 @@ export function CatalogScreen({
               )}
             </div>
             <div className="filters">
-              <fieldset className="filter-buttons">
-                <legend className="sr-only">{t('Location')}</legend>
-                <button type="button" aria-pressed={!search.region} onClick={() => update({ region: undefined })}>
-                  {t('All locations')}
+              <FilterSelect
+                label={t('Location')}
+                value={search.region ?? 'all'}
+                onChange={(value) => update({ region: value === 'all' ? undefined : (value as Region) })}
+                options={[
+                  ['all', t('All locations')],
+                  ...(Object.keys(regionInfo) as Region[]).map((value) => [value, t(regionInfo[value])] as const),
+                ]}
+              />
+              {category !== 'other' && (
+                <FilterSelect
+                  label={t('Filter by field')}
+                  value={search.field ?? 'all'}
+                  onChange={(value) => update({ field: value === 'all' ? undefined : (value as Field) })}
+                  options={[['all', t('All fields')], ...fields.map((value) => [value, t(fieldInfo[value])] as const)]}
+                />
+              )}
+              <FilterSelect
+                label={t('Filter by deadline')}
+                value={String(search.due ?? 'any')}
+                onChange={(value) => update({ due: value === 'any' ? undefined : (Number(value) as 7 | 30) })}
+                options={[
+                  ['any', t('Any deadline')],
+                  ...([7, 30] as const).map((value) => [String(value), t(deadlineWindows[value])] as const),
+                ]}
+              />
+              {showWorkModes && (
+                <FilterSelect
+                  label={t('Work arrangements')}
+                  value={search.mode ?? 'all'}
+                  onChange={(value) => update({ mode: value === 'all' ? undefined : (value as ListingSearch['mode']) })}
+                  options={[
+                    ['all', t('Any arrangement')],
+                    ...workModes.map((value) => [value, t(workModeInfo[value].name)] as const),
+                    ['remote-indonesia', t('Remote, open to Indonesia')],
+                  ]}
+                />
+              )}
+              {showWorkModes && category !== 'internship' && (
+                <FilterSelect
+                  label={t('Experience')}
+                  value={search.level ?? 'all'}
+                  onChange={(value) => update({ level: value === 'entry' ? 'entry' : undefined })}
+                  options={[
+                    ['all', t('Any experience')],
+                    ['entry', t('Fresh graduate friendly')],
+                  ]}
+                />
+              )}
+              {filtersSet && (
+                <button className="text-button reset-filters" type="button" onClick={resetFilters}>
+                  {t('Reset filters')}
                 </button>
-                {(Object.keys(regionInfo) as Region[]).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={search.region === value}
-                    onClick={() => update({ region: value })}
-                  >
-                    {t(regionInfo[value])}
-                  </button>
-                ))}
-              </fieldset>
-              <div className="select-filters">
-                {category !== 'other' && (
-                  <label className="sort">
-                    <span className="sr-only">{t('Filter by field')}</span>
-                    <select
-                      value={search.field ?? 'all'}
-                      onChange={(event) =>
-                        update({ field: event.target.value === 'all' ? undefined : (event.target.value as Field) })
-                      }
-                    >
-                      <option value="all">{t('All fields')}</option>
-                      {fields.map((value) => (
-                        <option key={value} value={value}>
-                          {t(fieldInfo[value])}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown size={16} aria-hidden="true" />
-                  </label>
-                )}
-                <label className="sort">
-                  <span className="sr-only">{t('Filter by deadline')}</span>
-                  <select
-                    value={search.due ?? 'any'}
-                    onChange={(event) =>
-                      update({ due: event.target.value === 'any' ? undefined : (Number(event.target.value) as 7 | 30) })
-                    }
-                  >
-                    <option value="any">{t('Any deadline')}</option>
-                    {([7, 30] as const).map((value) => (
-                      <option key={value} value={value}>
-                        {t(deadlineWindows[value])}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown size={16} aria-hidden="true" />
-                </label>
-                <label className="sort">
-                  <span className="sr-only">{t('Sort listings')}</span>
-                  <select
-                    value={search.sort ?? 'recent'}
-                    onChange={(event) =>
-                      update({
-                        sort:
-                          event.target.value === 'recent' ? undefined : (event.target.value as 'deadline' | 'newest'),
-                      })
-                    }
-                  >
-                    <option value="recent">{t(search.q ? 'Best match' : 'Recently checked')}</option>
-                    <option value="deadline">{t('Earliest deadline')}</option>
-                    <option value="newest">{t('Newest first')}</option>
-                  </select>
-                  <ChevronDown size={16} aria-hidden="true" />
-                </label>
-              </div>
+              )}
             </div>
-            {showWorkModes && (
-              <div className="work-modes">
-                <fieldset className="filter-buttons">
-                  <legend>{t('Work arrangements')}</legend>
-                  {(['all', ...workModes, 'remote-indonesia'] as const).map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={(search.mode ?? 'all') === value}
-                      onClick={() => update({ mode: value === 'all' ? undefined : value })}
-                    >
-                      {t(
-                        value === 'all'
-                          ? 'Any'
-                          : value === 'remote-indonesia'
-                            ? 'Remote, open to Indonesia'
-                            : workModeInfo[value].name,
-                      )}
-                    </button>
-                  ))}
-                </fieldset>
-                {search.mode === 'remote' && (
-                  <p className="mode-note">{t('Check each role for country or time zone restrictions.')}</p>
-                )}
-                {search.mode === 'remote-indonesia' && (
-                  <p className="mode-note">
-                    {t(
-                      'Remote roles whose listing hires worldwide or in Asia and sets no residency or work permit rule.',
-                    )}
-                  </p>
-                )}
-                {category !== 'internship' && (
-                  <fieldset className="filter-buttons experience">
-                    <legend>{t('Experience')}</legend>
-                    <button type="button" aria-pressed={!search.level} onClick={() => update({ level: undefined })}>
-                      {t('Any')}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={search.level === 'entry'}
-                      onClick={() => update({ level: 'entry' })}
-                    >
-                      {t('Fresh graduate friendly')}
-                    </button>
-                  </fieldset>
-                )}
-                {search.level === 'entry' && (
-                  <p className="mode-note">
-                    {t(
-                      'Junior, associate, and graduate titles, or listings that welcome fresh graduates or ask for under two years of experience.',
-                    )}
-                  </p>
-                )}
-              </div>
-            )}
+            {notes.length > 0 && <p className="mode-note">{notes.map(t).join(' ')}</p>}
             {page.featured.length > 0 && (
               <a className="featured-jump" href="#featured">
                 {t('Featured listings')}
@@ -484,7 +464,7 @@ export function CatalogScreen({
               </div>
             )}
           </section>
-          {page.available && <Featured items={page.featured} category={category} />}
+          {page.available && page.featured.length > 0 && <Featured items={page.featured} category={category} />}
         </div>
       </div>
     </main>

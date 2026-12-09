@@ -37,14 +37,14 @@ test('matches words in any order, description text and small typos, and keeps th
   await search.fill('quantum knitting')
   await expect(page.getByRole('heading', { name: 'No matching listings' })).toBeVisible()
   await page.getByRole('button', { name: 'Clear search and filters' }).click()
-  await expect(page.getByText('3 results')).toBeVisible()
+  await expect(page.getByText('5 results')).toBeVisible()
 })
 
 test('filters by region on the server', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'International' }).click()
   await expect(page).toHaveURL(/region=international/)
-  await expect(page.getByText('1 result', { exact: true })).toBeVisible()
+  await expect(page.getByText('3 results', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Site Reliability Engineer' })).toBeVisible()
 })
 
@@ -64,6 +64,16 @@ test('returns 404 for unknown listings and organizations', async ({ page }) => {
 test('shows the latest crawl duration on the verification page', async ({ page }) => {
   await page.goto('/verification')
   await expect(page.getByText('Crawl duration')).toBeVisible()
+})
+
+test('narrows remote jobs to those open to candidates in Indonesia', async ({ page }) => {
+  await page.goto('/full-time-jobs')
+  await page.getByRole('button', { name: 'Remote', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Data Platform Engineer' })).toBeVisible()
+  await page.getByRole('button', { name: 'Remote, open to Indonesia' }).click()
+  await expect(page.getByRole('link', { name: 'Platform Engineer', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Data Platform Engineer' })).toBeHidden()
+  await expect.poll(() => new URL(page.url()).searchParams.get('mode')).toBe('remote-indonesia')
 })
 
 test('saves listings in the browser and lists them with a calendar export', async ({ page }) => {

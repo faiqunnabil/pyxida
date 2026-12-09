@@ -1,7 +1,8 @@
 """Find public ATS job boards in seed lists and summarise their open feeds."""
 
 import re
-from urllib.parse import unquote, urlencode
+import xml.etree.ElementTree as ElementTree
+from urllib.parse import unquote, urlencode, urlparse
 
 SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
 
@@ -10,10 +11,13 @@ BOARD_URL = re.compile(
     r"(?:job-boards|boards)\.greenhouse\.io/(?:embed/job_board\?for=)?(?P<greenhouse>[A-Za-z0-9_-]+)"
     r"|jobs\.lever\.co/(?P<lever>[A-Za-z0-9_-]+)"
     r"|jobs\.ashbyhq\.com/(?P<ashby>[A-Za-z0-9_%.-]+)"
+    r"|apply\.workable\.com/(?P<workable>[A-Za-z0-9_-]+)"
+    r"|(?P<recruitee>[A-Za-z0-9-]+)\.recruitee\.com\b"
+    r"|(?P<teamtailor>[A-Za-z0-9-]+)\.teamtailor\.com\b"
     r")"
 )
 MARKDOWN_LINK = re.compile(r"\[([^\]\[<>]{2,80})\]\((https?://[^)\s]+)\)")
-RESERVED = {"embed", "v1", "api", "jobs", "job_app", "b", "meeting", "search"}
+RESERVED = {"embed", "v1", "api", "jobs", "job_app", "b", "meeting", "search", "j", "www", "app", "career", "careers"}
 
 TECH_ROLE = re.compile(
     r"\b(?:software|backend|back[- ]end|frontend|front[- ]end|full[- ]?stack|web develop\w*|developer|"
@@ -29,6 +33,7 @@ INDONESIA = re.compile(
 )
 
 KALIBRR_SEARCH = "https://www.kalibrr.com/kjs/job_board/search"
+WORKABLE_SEARCH = "https://jobs.workable.com/api/v1/jobs"
 KALIBRR_QUERIES = (
     "software engineer",
     "developer",
@@ -61,7 +66,68 @@ def board_url(ats: str, board: str) -> str:
         "greenhouse": f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs",
         "lever": f"https://api.lever.co/v0/postings/{board}?mode=json",
         "ashby": f"https://api.ashbyhq.com/posting-api/job-board/{board}",
+        "workable": f"https://apply.workable.com/api/v1/widget/accounts/{board}",
+        "recruitee": f"https://{board}.recruitee.com/api/offers/",
+        "teamtailor": f"https://{board}.teamtailor.com/jobs.rss",
     }[ats]
+
+
+def teamtailor_feed(xml: str) -> dict:
+    """A Teamtailor jobs RSS feed as {"name", "jobs": [{"title", "link", "location"}]}."""
+    if "<!DOCTYPE" in xml or "<!ENTITY" in xml:
+        raise ElementTree.ParseError("feeds with a DTD are not parsed")
+    channel = ElementTree.fromstring(xml).find("channel")
+    if channel is None:
+        return {"name": "", "jobs": []}
+    space = {"tt": "https://teamtailor.com/locations"}
+    jobs = []
+    for item in channel.iter("item"):
+        places = [
+            ", ".join(filter(None, (place.findtext("tt:city", "", space), place.findtext("tt:country", "", space))))
+            for place in item.iterfind("tt:locations/tt:location", space)
+        ]
+        jobs.append(
+            {
+                "title": item.findtext("title", "").strip(),
+                "link": item.findtext("link", "").strip(),
+                "location": " / ".join(filter(None, places)),
+            }
+        )
+    return {"name": channel.findtext("title", "").strip(), "jobs": jobs}
+
+
+def workable_search_url(page_token: str = "") -> str:
+    return (
+        f"{WORKABLE_SEARCH}?{urlencode({'location': 'Indonesia', **({'pageToken': page_token} if page_token else {})})}"
+    )
+
+
+def workable_companies(payload) -> dict[str, str]:
+    """Employers with an Indonesian tech role on Workable's job search, mapped to their website."""
+    found: dict[str, str] = {}
+    for row in payload.get("jobs", []) if isinstance(payload, dict) else []:
+        company = row.get("company") or {}
+        place = row.get("location") or {}
+        name = str(company.get("title") or "").strip()
+        if (
+            name
+            and str(place.get("countryName", "")).lower() == "indonesia"
+            and TECH_ROLE.search(str(row.get("title")))
+        ):
+            found.setdefault(name[:80], str(company.get("website") or ""))
+    return found
+
+
+def workable_slugs(name: str, website: str) -> list[str]:
+    """Likely Workable account names for an employer: its domain label and its name, hyphenated or joined."""
+    host = (urlparse(website if "//" in website else f"//{website}").hostname or "").removeprefix("www.")
+    words = re.findall(r"[a-z0-9]+", re.sub(r"\b(?:pt|tbk|pte|ltd|inc|llc|limited|group)\b\.?", " ", name.lower()))
+    guesses = [host.split(".")[0], "-".join(words), "".join(words)]
+    return [slug for slug in dict.fromkeys(guesses) if SLUG.match(slug) and slug not in RESERVED]
+
+
+def same_company(a: str, b: str) -> bool:
+    return re.sub(r"[^a-z0-9]", "", a.lower()) == re.sub(r"[^a-z0-9]", "", b.lower())
 
 
 def kalibrr_search_url(text: str, offset: int = 0) -> str:
@@ -122,6 +188,10 @@ def extract_listings(rows: list[dict]) -> dict[tuple[str, str], str]:
     return found
 
 
+def _place(*parts) -> str:
+    return ", ".join(str(part) for part in parts if part)
+
+
 def _on_board(url: str, prefix: str, board: str) -> bool:
     return url.lower().startswith(f"{prefix}{board}/".lower())
 
@@ -147,6 +217,20 @@ def _tech_jobs(ats: str, board: str, payload) -> list[tuple[str, str]]:
             if not re.match(rf"https://(?:job-)?boards\.greenhouse\.io/{re.escape(board)}/jobs/\d+", url, re.I):
                 continue
             jobs.append((str(row.get("title", "")), str((row.get("location") or {}).get("name", ""))))
+    elif ats == "workable":
+        for row in payload.get("jobs", []) if isinstance(payload, dict) else []:
+            if re.match(r"https://apply\.workable\.com/j/[A-Z0-9]+/?$", str(row.get("url", ""))):
+                jobs.append((str(row.get("title", "")), _place(row.get("city"), row.get("country"))))
+    elif ats == "recruitee":
+        for row in payload.get("offers", []) if isinstance(payload, dict) else []:
+            if row.get("status") == "published" and _on_board(
+                str(row.get("careers_url", "")), f"https://{board}.recruitee.com/o", ""
+            ):
+                jobs.append((str(row.get("title", "")), str(row.get("location", ""))))
+    elif ats == "teamtailor":
+        for row in payload.get("jobs", []) if isinstance(payload, dict) else []:
+            if _on_board(str(row.get("link", "")), f"https://{board}.teamtailor.com/jobs", ""):
+                jobs.append((row["title"], row["location"]))
     elif ats == "lever":
         for row in payload if isinstance(payload, list) else []:
             if not _on_board(str(row.get("hostedUrl", "")), "https://jobs.lever.co/", board):
@@ -174,6 +258,10 @@ def summarise(ats: str, board: str, name: str, payload) -> dict | None:
     if ats == "greenhouse":
         named = next((row.get("company_name") for row in payload.get("jobs", []) if row.get("company_name")), "")
         name = str(named or name)
+    elif ats == "recruitee":
+        name = next((str(row["company_name"]) for row in payload["offers"] if row.get("company_name")), name)
+    elif ats in ("workable", "teamtailor"):
+        name = str(payload.get("name") or name)
     company = name or " ".join(part.capitalize() for part in re.split(r"[-_]", board) if part)
     return {
         "ats": ats,

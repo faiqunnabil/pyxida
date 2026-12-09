@@ -65,3 +65,26 @@ export function classifyWorkMode(structured: string, location: string, title: st
   }
   return null
 }
+
+const indonesia =
+  /\b(?:indonesia|jakarta|bandung|surabaya|yogyakarta|bali|denpasar|medan|semarang|tangerang|bekasi|depok|bogor)\b/i
+const openPlace =
+  /^(?:(?:fully |100% )?remote(?: first| only)?|anywhere|worldwide|global(?:ly)?|work from anywhere|wfa|apac|asia(?: pacific)?|south ?east asia|sea|international)$/i
+const openText =
+  /\b(?:work from anywhere|(?:remote|hire|hiring|work|candidates?|applicants?) (?:from )?(?:anywhere|worldwide|globally)|any (?:country|location)|all countries|fully distributed|apac|asia[- ]pacific|south ?east asia|(?:gmt|utc) ?\+ ?[5-9])\b/i
+const restrictedText =
+  /\b(?:(?:us|u\.s\.?|usa|united states|canada|uk|united kingdom|eu|europe|european union|emea|latam|india|australia)[- ](?:only|based (?:candidates|applicants))|only (?:open to|accepting|considering) (?:candidates|applicants|residents)|must (?:be (?:located|based|residing)|reside|live) in|(?:authori[sz]ed|eligible|legally (?:able|allowed)|permitted) to work in|(?:us|u\.s\.) (?:citizens?(?:hip)?|persons?|work authori[sz]ation)|security clearance|right to work in)\b/i
+
+/**
+ * Whether a remote role accepts candidates living in Indonesia. A named place other than Indonesia,
+ * a residency or work-authorisation requirement, or a listing that never says where it hires all count as no.
+ */
+export function remoteOpenToIndonesia(location: string, text: string) {
+  if (indonesia.test(location)) return true
+  const places = location
+    .split(/\s*(?:[/;|,()]| - | – )\s*/)
+    .map((place) => place.trim())
+    .filter(Boolean)
+  if (!places.length || !places.every((place) => openPlace.test(place)) || restrictedText.test(text)) return false
+  return indonesia.test(text) || openText.test(text) || places.some((place) => place.toLowerCase() !== 'remote')
+}

@@ -6,6 +6,8 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- Workable, Recruitee, and Teamtailor boards in the job-board registry and the worker, and Indonesian employers found through Workable's job search.
+- A "Remote, open to Indonesia" work arrangement filter for remote roles that hire worldwide or in Asia without residency or work-permit rules.
 - RSS and calendar feeds that follow the catalogue's search and filters, linked as "Follow this search".
 - Saved listings kept in the browser at `/saved`, with a calendar export of their deadlines.
 - Similar opportunities, link preview tags, and a "Report a problem" link on each listing page.
@@ -54,6 +56,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Fixed
 
+- Listing pages with an empty `#content` skip-link target before `<main>` are read from the main content.
 - The same role posted twice at one location by one organization appears once.
 - Labelled jobs fill each board's cap before unlabelled ones, so internships are no longer crowded out when AI review is on.
 - The Telkom University scholarship verifies against its client-rendered signup page.

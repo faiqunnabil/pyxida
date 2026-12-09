@@ -9,7 +9,10 @@ export const listingSearch = z.object({
   q: z.string().trim().max(200).optional().catch(undefined),
   region: z.enum(['indonesia', 'international']).optional().catch(undefined),
   field: z.enum(fields).optional().catch(undefined),
-  mode: z.enum(workModes).optional().catch(undefined),
+  mode: z
+    .enum([...workModes, 'remote-indonesia'])
+    .optional()
+    .catch(undefined),
   due: z
     .union([z.literal(7), z.literal(30)])
     .optional()

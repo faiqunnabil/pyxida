@@ -292,6 +292,196 @@ function lever(board: string, organization: string, featured: boolean, location?
   }
 }
 
+const ogTitle = (page: Page) => words(load(page.body)('meta[property="og:title"]').attr('content') ?? '')
+const samePath = (url: URL, path: string) => url.pathname.replace(/\/$/, '') === path.replace(/\/$/, '')
+
+function workable(account: string, organization: string, featured: boolean, limit = 36): Source {
+  const key = `workable-${account}`
+  const api = `https://apply.workable.com/api/v1/widget/accounts/${account}?details=true`
+  const apiRules = [{ host: 'apply.workable.com', path: new RegExp(`^/api/v1/widget/accounts/${account}/?$`) }]
+  const jobRules = [{ host: 'apply.workable.com', path: new RegExp(`^/${account}/j/[A-Z0-9]+/?$`) }]
+  const applicationRules = [{ host: 'apply.workable.com', path: new RegExp(`^/${account}/j/[A-Z0-9]+/apply/?$`) }]
+  return {
+    key,
+    async discover(crawler) {
+      const feed = await crawler.get(api, apiRules)
+      return dataRows(feed, 'jobs')
+        .flatMap((record) => {
+          const code = field(record, 'shortcode')
+          if (!/^[A-Z0-9]{4,16}$/.test(code)) return []
+          const listing = `https://apply.workable.com/${account}/j/${code}/`
+          const application = `${listing}apply/`
+          const position = job(
+            `${key}:${code}`,
+            field(record, 'title'),
+            organization,
+            [field(record, 'city'), field(record, 'country')].filter(Boolean).join(', '),
+            featured,
+            field(record, 'employment_type'),
+            record.telecommuting === true ? 'remote' : '',
+            `${field(record, 'department')} ${field(record, 'function')}`,
+          )
+          if (!position) return []
+          return [
+            {
+              ...position,
+              discoveryUrl: feed.url.href,
+              listingUrl: listing,
+              listingRules: jobRules,
+              applicationRules,
+              // Workable pages are rendered in the browser, so the page supplies the title and the feed the text.
+              inspect(page: Page) {
+                const $ = load(page.body)
+                return {
+                  title: ogTitle(page),
+                  text: `${words($('meta[property="og:description"]').attr('content') ?? '')} ${words(load(field(record, 'description')).text())}`,
+                  application,
+                  status: 'published-by-recruiter' as const,
+                  deadline: null,
+                }
+              },
+              applicationMatches: (page: Page) =>
+                samePath(page.url, new URL(application).pathname) && matchesTitle(position.title, ogTitle(page)),
+            } satisfies Candidate,
+          ]
+        })
+        .sort(preferred)
+        .slice(0, limit)
+    },
+  }
+}
+
+function recruitee(board: string, organization: string, featured: boolean, limit = 36): Source {
+  const key = `recruitee-${board}`
+  const host = `${board}.recruitee.com`
+  const apiRules = [{ host, path: /^\/api\/offers\/?$/ }]
+  const jobRules = [{ host, path: /^\/o\/[a-z0-9-]+\/?$/ }]
+  const applicationRules = [{ host, path: /^\/o\/[a-z0-9-]+\/c\/new\/?$/ }]
+  return {
+    key,
+    async discover(crawler) {
+      const feed = await crawler.get(`https://${host}/api/offers/`, apiRules)
+      return dataRows(feed, 'offers')
+        .flatMap((record) => {
+          const listing = allowedUrl(field(record, 'careers_url'), jobRules)
+          const application = allowedUrl(field(record, 'careers_apply_url'), applicationRules)
+          if (
+            field(record, 'status') !== 'published' ||
+            !listing ||
+            !application ||
+            !samePath(application, `${listing.pathname.replace(/\/$/, '')}/c/new`)
+          )
+            return []
+          const position = job(
+            `${key}:${listing.pathname}`,
+            field(record, 'title'),
+            organization,
+            field(record, 'location'),
+            featured,
+            field(record, 'employment_type_code'),
+            record.remote === true
+              ? 'remote'
+              : record.hybrid === true
+                ? 'hybrid'
+                : record.on_site === true
+                  ? 'onsite'
+                  : '',
+            field(record, 'department'),
+          )
+          if (!position) return []
+          return [
+            {
+              ...position,
+              discoveryUrl: feed.url.href,
+              listingUrl: listing.href,
+              listingRules: jobRules,
+              applicationRules,
+              inspect(page: Page) {
+                const content = htmlContent(page)
+                return {
+                  title: content.heading,
+                  text: content.text,
+                  application: application.href,
+                  status: 'published-by-recruiter' as const,
+                  deadline: isoDate(field(record, 'close_at')),
+                }
+              },
+            } satisfies Candidate,
+          ]
+        })
+        .sort(preferred)
+        .slice(0, limit)
+    },
+  }
+}
+
+function teamtailor(board: string, organization: string, featured: boolean, limit = 36): Source {
+  const key = `teamtailor-${board}`
+  const host = `${board}.teamtailor.com`
+  const jobRules = [{ host, path: /^\/jobs\/\d+-[a-z0-9-]+\/?$/ }]
+  const applicationRules = [{ host, path: /^\/jobs\/\d+-[a-z0-9-]+\/applications\/new\/?$/ }]
+  return {
+    key,
+    async discover(crawler) {
+      const feed = await crawler.get(`https://${host}/jobs.rss`, [{ host, path: /^\/jobs\.rss$/ }])
+      const $ = load(feed.body, { xml: true })
+      if (!$('rss > channel').length) throw new CrawlError('unexpected Teamtailor feed format')
+      return $('item')
+        .toArray()
+        .flatMap((item) => {
+          const entry = $(item)
+          const listing = allowedUrl(words(entry.children('link').text()), jobRules)
+          if (!listing) return []
+          const location = entry
+            .find('tt\\:location')
+            .toArray()
+            .map((place) =>
+              [$(place).find('tt\\:city').text(), $(place).find('tt\\:country').text()]
+                .map(words)
+                .filter(Boolean)
+                .join(', '),
+            )
+            .filter(Boolean)
+            .join(' / ')
+          const remote = words(entry.children('remoteStatus').text())
+          const position = job(
+            `${key}:${listing.pathname}`,
+            words(entry.children('title').text()),
+            organization,
+            location,
+            featured,
+            '',
+            remote === 'fully' ? 'remote' : remote === 'hybrid' ? 'hybrid' : '',
+            words(entry.find('tt\\:department').text()),
+          )
+          if (!position) return []
+          const application = `https://${host}${listing.pathname.replace(/\/$/, '')}/applications/new`
+          return [
+            {
+              ...position,
+              discoveryUrl: feed.url.href,
+              listingUrl: listing.href,
+              listingRules: jobRules,
+              applicationRules,
+              inspect(page: Page) {
+                const content = htmlContent(page)
+                return {
+                  title: content.heading,
+                  text: content.text,
+                  application,
+                  status: 'published-by-recruiter' as const,
+                  deadline: null,
+                }
+              },
+            } satisfies Candidate,
+          ]
+        })
+        .sort(preferred)
+        .slice(0, limit)
+    },
+  }
+}
+
 const curatedSources = [
   greenhouse('janestreet', 'Jane Street', true),
   greenhouse('Xendit', 'Xendit', true),
@@ -329,14 +519,14 @@ const curatedSources = [
 ]
 
 const registryBoard = z.object({
-  ats: z.enum(['greenhouse', 'lever', 'ashby', 'kalibrr']),
+  ats: z.enum(['greenhouse', 'lever', 'ashby', 'kalibrr', 'workable', 'recruitee', 'teamtailor']),
   board: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/),
   company: z.string().trim().min(1).max(80),
   indonesia: z.boolean(),
 })
 export type RegistryBoard = z.infer<typeof registryBoard>
 
-const adapters = { greenhouse, lever, ashby }
+const adapters = { greenhouse, ashby, workable, recruitee, teamtailor }
 // Registry boards get a small cap so a crawl of a thousand employers stays polite to each ATS.
 export const registryCap = 5
 

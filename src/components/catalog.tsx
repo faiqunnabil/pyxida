@@ -340,19 +340,28 @@ export function CatalogScreen({
               <div className="work-modes">
                 <fieldset className="filter-buttons">
                   <legend>Work arrangements</legend>
-                  {(['all', ...workModes] as const).map((value) => (
+                  {(['all', ...workModes, 'remote-indonesia'] as const).map((value) => (
                     <button
                       key={value}
                       type="button"
                       aria-pressed={(search.mode ?? 'all') === value}
                       onClick={() => update({ mode: value === 'all' ? undefined : value })}
                     >
-                      {value === 'all' ? 'Any' : workModeInfo[value].name}
+                      {value === 'all'
+                        ? 'Any'
+                        : value === 'remote-indonesia'
+                          ? 'Remote, open to Indonesia'
+                          : workModeInfo[value].name}
                     </button>
                   ))}
                 </fieldset>
                 {search.mode === 'remote' && (
                   <p className="mode-note">Check each role for country or time zone restrictions.</p>
+                )}
+                {search.mode === 'remote-indonesia' && (
+                  <p className="mode-note">
+                    Remote roles whose listing hires worldwide or in Asia and sets no residency or work permit rule.
+                  </p>
                 )}
               </div>
             )}

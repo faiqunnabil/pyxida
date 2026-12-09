@@ -12,16 +12,28 @@ export const categories = [
 ] as const
 export type Category = (typeof categories)[number]
 export type Region = 'indonesia' | 'international'
-export const fields = ['software', 'cloud-infrastructure', 'networking', 'iot', '2d-art'] as const
+export const fields = [
+  'software',
+  'mobile',
+  'cloud-infrastructure',
+  'networking',
+  'iot',
+  'ui-ux',
+  'product',
+  '2d-art',
+] as const
 export type Field = (typeof fields)[number]
 export const workModes = ['onsite', 'remote', 'hybrid'] as const
 export type WorkMode = (typeof workModes)[number]
 
 export const fieldInfo = {
   software: 'Software Engineering',
+  mobile: 'Mobile Development',
   'cloud-infrastructure': 'Cloud & Infrastructure',
   networking: 'Networking',
   iot: 'IoT',
+  'ui-ux': 'UI/UX Design',
+  product: 'Product & Project Management',
   '2d-art': '2D Art',
 } satisfies Record<Field, string>
 

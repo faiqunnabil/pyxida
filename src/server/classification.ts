@@ -1,12 +1,24 @@
 import type { Category, Field, WorkMode } from '../opportunity'
 
 const excluded =
-  /\b(?:artificial intelligence|machine learning|deep learning|llm|generative ai|genai|ai|mlops|data scien\w*|data engineer\w*|computer vision|nlp|prompt engineer\w*|ui\s*(?:[/&_–-]+\s*|and\s+)ux|ux\b|user experience|user interface design|product design\w*|3d artist|character rigg\w*)\b/i
+  /\b(?:artificial intelligence|machine learning|deep learning|llm|generative ai|genai|ai|mlops|data scien\w*|data engineer\w*|computer vision|nlp|prompt engineer\w*|3d artist|character rigg\w*)\b/i
 
 const fieldPatterns: Array<[Field, RegExp]> = [
   [
     '2d-art',
     /\b(?:2d\s*(?:artist|art|illustrator|animator)|(?:concept|sprite|pixel|texture) artist|sprite art|pixel art|2d animation)\b/i,
+  ],
+  [
+    'ui-ux',
+    /\b(?:ui\s*(?:[/&_–-]+\s*|and\s+)ux|ux|ui designer|user experience|user interface design\w*|product design\w*|interaction design\w*|ux research\w*|ux writer|desainer ui)\b/i,
+  ],
+  [
+    'product',
+    /\b(?:product (?:manager|owner|management|lead)|(?:technical|it|software|digital|platform) (?:project|program|programme) manager|technical program(?:me)? manager|scrum master|manajer produk)\b/i,
+  ],
+  [
+    'mobile',
+    /\b(?:(?:mobile|android|ios|flutter|react native|kotlin|swift) (?:develop\w*|engineer\w*|programmer\w*)|mobile app(?:lication)? develop\w*)\b/i,
   ],
   [
     'iot',
@@ -32,6 +44,12 @@ export function classifyField(title: string, specialization = ''): Field | null 
     const field = fieldPatterns.find(([, pattern]) => pattern.test(input))?.[0]
     if (field) return field
   }
+  // A plain "Project Manager" title counts only when the employer files it under a technology team.
+  if (
+    /\bproject manager\b/i.test(title) &&
+    /\b(?:engineering|technology|tech|it|software|digital|product)\b/i.test(specialization)
+  )
+    return 'product'
   return null
 }
 

@@ -125,7 +125,21 @@ test('requires a supported field for jobs and conferences while allowing general
   assert.equal(exchange.field, null)
 })
 
-test('groups software roles and rejects AI, UX, unrelated, and 3D roles', () => {
+test('groups mobile, design, and product roles into their own fields', () => {
+  for (const title of ['Android Developer', 'iOS Engineer', 'Flutter Developer', 'Mobile App Developer'])
+    assert.equal(classifyField(title), 'mobile', title)
+  for (const title of ['UI/UX Designer', 'Product Designer', 'UX Researcher', 'UI Designer Intern'])
+    assert.equal(classifyField(title), 'ui-ux', title)
+  for (const title of ['Product Manager', 'Associate Product Owner', 'IT Project Manager', 'Scrum Master'])
+    assert.equal(classifyField(title), 'product', title)
+  assert.equal(classifyField('Project Manager', 'Engineering'), 'product')
+  assert.equal(classifyField('Project Manager', 'Construction'), null)
+  assert.equal(classifyField('Project Manager'), null)
+  assert.equal(classifyField('Product Marketing Manager'), null)
+  assert.equal(classifyField('Graphic Designer'), null)
+})
+
+test('groups software roles and rejects AI, unrelated, and 3D roles', () => {
   assert.equal(classifyField('Backend Engineering Intern'), 'software')
   assert.equal(classifyField('Frontend Developer'), 'software')
   assert.equal(classifyField('Senior Full-stack Engineer'), 'software')
@@ -133,20 +147,13 @@ test('groups software roles and rejects AI, UX, unrelated, and 3D roles', () => 
   assert.equal(classifyField('Network Engineer'), 'networking')
   assert.equal(classifyField('Embedded Software Engineer'), 'iot')
   assert.equal(classifyField('Junior 2D Artist'), '2d-art')
-  for (const title of [
-    'Programmer PHP',
-    'Android Developer',
-    'iOS Engineer',
-    'QA Engineer',
-    'Junior Tester Automation',
-    'SDET',
-  ])
+  for (const title of ['Programmer PHP', 'QA Engineer', 'Junior Tester Automation', 'SDET'])
     assert.equal(classifyField(title), 'software', title)
   assert.equal(classifyField('Linux System Administrator'), 'cloud-infrastructure')
   assert.equal(classifyField('Penetration Tester'), null)
   assert.equal(classifyField('System Analyst'), null)
   assert.equal(classifyField('Software Engineer, AI Platform'), null)
-  assert.equal(classifyField('Frontend Developer', 'UX Design'), null)
+  assert.equal(classifyField('Frontend Developer', 'UX Design'), 'software')
   assert.equal(classifyField('Marketing Intern'), null)
   assert.equal(classifyField('3D Character Artist'), null)
 })

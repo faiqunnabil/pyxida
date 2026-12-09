@@ -167,3 +167,13 @@ export function isJobCategory(category: Category) {
   return category === 'internship' || category === 'full-time' || category === 'contract'
 }
 
+/** URL slug for an organization's page: lowercase ASCII words joined by hyphens. */
+export function companySlug(name: string) {
+  return name
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 100)
+}

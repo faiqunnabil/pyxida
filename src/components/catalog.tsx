@@ -1,7 +1,16 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import { CalendarDays, ChevronDown, MapPin, Rss, Search, ShieldCheck, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { categoryInfo, fieldInfo, fields, isNew, regionInfo, workModeInfo, workModes } from '../opportunity'
+import {
+  categoryInfo,
+  companySlug,
+  fieldInfo,
+  fields,
+  isNew,
+  regionInfo,
+  workModeInfo,
+  workModes,
+} from '../opportunity'
 import type { Catalog, Category, Field, Opportunity, Region, WorkMode } from '../opportunity'
 
 const pageSize = 15
@@ -22,6 +31,44 @@ function Deadline({ item }: { item: Opportunity }) {
       <CalendarDays size={15} aria-hidden="true" />
       {item.deadline ? <time dateTime={item.deadline}>Deadline {dateLabel(item.deadline)}</time> : 'No deadline listed'}
     </span>
+  )
+}
+
+export function ResultItem({ item, now }: { item: Opportunity; now: number }) {
+  return (
+    <li>
+      <span className="category-marker" aria-hidden="true">
+        {item.organization
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((word) => word[0])
+          .join('')
+          .toUpperCase()}
+      </span>
+      <div className="result-copy">
+        <p>
+          <Link to="/company/$slug" params={{ slug: companySlug(item.organization) }}>
+            {item.organization}
+          </Link>{' '}
+          <span>·</span> {item.subtype}
+          {item.field ? ` · ${fieldInfo[item.field]}` : ''}
+        </p>
+        <h3>
+          <Link to="/opportunity/$id" params={{ id: item.id }}>
+            {item.title}
+          </Link>
+          {isNew(item, now) && <span className="new-badge">New</span>}
+        </h3>
+      </div>
+      <div className="result-meta">
+        <span>
+          <MapPin size={15} aria-hidden="true" />
+          {item.location}
+          {item.workMode ? ` · ${workModeInfo[item.workMode].name}` : ''}
+        </span>
+        <Deadline item={item} />
+      </div>
+    </li>
   )
 }
 
@@ -325,36 +372,7 @@ export function CatalogScreen({ catalog, category }: { catalog: Catalog; categor
               <>
                 <ul className="result-list" ref={results}>
                   {displayed.slice(0, limit).map((item) => (
-                    <li key={item.id}>
-                      <span className="category-marker" aria-hidden="true">
-                        {item.organization
-                          .split(/\s+/)
-                          .slice(0, 2)
-                          .map((word) => word[0])
-                          .join('')
-                          .toUpperCase()}
-                      </span>
-                      <div className="result-copy">
-                        <p>
-                          {item.organization} <span>·</span> {item.subtype}
-                          {item.field ? ` · ${fieldInfo[item.field]}` : ''}
-                        </p>
-                        <h3>
-                          <Link to="/opportunity/$id" params={{ id: item.id }}>
-                            {item.title}
-                          </Link>
-                          {isNew(item, now) && <span className="new-badge">New</span>}
-                        </h3>
-                      </div>
-                      <div className="result-meta">
-                        <span>
-                          <MapPin size={15} aria-hidden="true" />
-                          {item.location}
-                          {item.workMode ? ` · ${workModeInfo[item.workMode].name}` : ''}
-                        </span>
-                        <Deadline item={item} />
-                      </div>
-                    </li>
+                    <ResultItem key={item.id} item={item} now={now} />
                   ))}
                 </ul>
                 {limit < displayed.length && (

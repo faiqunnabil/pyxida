@@ -1,9 +1,10 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { CalendarDays, MapPin, ShieldCheck } from 'lucide-react'
-import { getCatalog } from '../catalog.functions'
+import { getOpportunity } from '../catalog.functions'
 import { dateLabel } from '../components/catalog'
 import {
   categoryInfo,
+  companySlug,
   evidenceLabel,
   fieldInfo,
   isJobCategory,
@@ -14,8 +15,7 @@ import {
 
 export const Route = createFileRoute('/opportunity/$id')({
   loader: async ({ params }) => {
-    const catalog = await getCatalog()
-    const opportunity = catalog.items.find((item) => item.id === params.id)
+    const opportunity = /^[a-f0-9]{24}$/.test(params.id) ? await getOpportunity({ data: { id: params.id } }) : null
     if (!opportunity) throw notFound()
     return opportunity
   },
@@ -33,7 +33,10 @@ function OpportunityDetail() {
       <div className="detail-grid">
         <article>
           <p className="label">
-            {item.subtype} · {item.organization}
+            {item.subtype} ·{' '}
+            <Link to="/company/$slug" params={{ slug: companySlug(item.organization) }}>
+              {item.organization}
+            </Link>
             {item.field ? ` · ${fieldInfo[item.field]}` : ''}
           </p>
           <h1>{item.title}</h1>

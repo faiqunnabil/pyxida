@@ -16,6 +16,7 @@ import { Route as CalendarDoticsRouteImport } from './routes/calendar[.]ics'
 import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
 import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as VerifikasiRouteImport } from './routes/verifikasi'
+import { Route as CompanySlugRouteImport } from './routes/company.$slug'
 import { Route as OpportunityIdRouteImport } from './routes/opportunity.$id'
 import { Route as PeluangIdRouteImport } from './routes/peluang.$id'
 
@@ -54,6 +55,11 @@ const VerifikasiRoute = VerifikasiRouteImport.update({
   path: '/verifikasi',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompanySlugRoute = CompanySlugRouteImport.update({
+  id: '/company/$slug',
+  path: '/company/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OpportunityIdRoute = OpportunityIdRouteImport.update({
   id: '/opportunity/$id',
   path: '/opportunity/$id',
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/feed.xml': typeof FeedDotxmlRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
+  '/company/$slug': typeof CompanySlugRoute
   '/opportunity/$id': typeof OpportunityIdRoute
   '/peluang/$id': typeof PeluangIdRoute
 }
@@ -84,6 +91,7 @@ export interface FileRoutesByTo {
   '/feed.xml': typeof FeedDotxmlRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
+  '/company/$slug': typeof CompanySlugRoute
   '/opportunity/$id': typeof OpportunityIdRoute
   '/peluang/$id': typeof PeluangIdRoute
 }
@@ -96,6 +104,7 @@ export interface FileRoutesById {
   '/feed.xml': typeof FeedDotxmlRoute
   '/verification': typeof VerificationRoute
   '/verifikasi': typeof VerifikasiRoute
+  '/company/$slug': typeof CompanySlugRoute
   '/opportunity/$id': typeof OpportunityIdRoute
   '/peluang/$id': typeof PeluangIdRoute
 }
@@ -109,6 +118,7 @@ export interface FileRouteTypes {
     | '/feed.xml'
     | '/verification'
     | '/verifikasi'
+    | '/company/$slug'
     | '/opportunity/$id'
     | '/peluang/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
     | '/feed.xml'
     | '/verification'
     | '/verifikasi'
+    | '/company/$slug'
     | '/opportunity/$id'
     | '/peluang/$id'
   id:
@@ -131,6 +142,7 @@ export interface FileRouteTypes {
     | '/feed.xml'
     | '/verification'
     | '/verifikasi'
+    | '/company/$slug'
     | '/opportunity/$id'
     | '/peluang/$id'
   fileRoutesById: FileRoutesById
@@ -143,6 +155,7 @@ export interface RootRouteChildren {
   FeedDotxmlRoute: typeof FeedDotxmlRoute
   VerificationRoute: typeof VerificationRoute
   VerifikasiRoute: typeof VerifikasiRoute
+  CompanySlugRoute: typeof CompanySlugRoute
   OpportunityIdRoute: typeof OpportunityIdRoute
   PeluangIdRoute: typeof PeluangIdRoute
 }
@@ -198,6 +211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifikasiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/company/$slug': {
+      id: '/company/$slug'
+      path: '/company/$slug'
+      fullPath: '/company/$slug'
+      preLoaderRoute: typeof CompanySlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/opportunity/$id': {
       id: '/opportunity/$id'
       path: '/opportunity/$id'
@@ -223,6 +243,7 @@ const rootRouteChildren: RootRouteChildren = {
   FeedDotxmlRoute: FeedDotxmlRoute,
   VerificationRoute: VerificationRoute,
   VerifikasiRoute: VerifikasiRoute,
+  CompanySlugRoute: CompanySlugRoute,
   OpportunityIdRoute: OpportunityIdRoute,
   PeluangIdRoute: PeluangIdRoute,
 }

@@ -19,7 +19,8 @@ Pyxida is an English-language catalogue of opportunities in software engineering
 - **Ten categories:** internships, full-time and contract jobs, conferences, student exchanges, scholarships, fellowships, workshops, competitions, and other calls such as research funding.
 - **1,300+ job boards:** 33 curated employers plus a registry of Greenhouse, Lever, Ashby, and Kalibrr boards that rebuilds itself every week.
 - **Evidence on every listing:** the source, the official listing, the application page, and the deadline check, each linked.
-- **Filters:** search, Indonesia or international, field, deadline window, work mode, and a "New" badge for listings first seen in the last 48 hours.
+- **Search** that ranks title matches first, accepts words in any order, tolerates small typos, and supports `"exact phrases"`, `-exclusions`, and `or`.
+- **Filters:** Indonesia or international, field, deadline window, work mode, and a "New" badge for listings first seen in the last 48 hours. Search and filters live in the URL, so any view can be shared or bookmarked.
 - **Organization pages** at `/company/<name>` with every open opportunity from one organization.
 - **Feeds:** RSS at `/feed.xml` and an iCalendar deadline feed at `/calendar.ics`, both filterable by `?category=`, plus a per-listing calendar file.
 - **Ask Pyxida:** an assistant that answers questions from the current catalogue through tool calls.
@@ -55,6 +56,10 @@ Run one crawl by hand with `docker compose run --rm worker npm run crawl`. Logs 
 The worker prefers official job-board APIs and uses targeted HTML adapters for institution pages. API listings publish the employer's own fields. HTML adapters need corroboration from a separate official or reviewed page. Every listing must have a supported field, a verifiable employment type, a reachable application path on the organizer's domain or an official form host, and a deadline that has not passed. A listing disappears once it expires or goes 24 hours without being verified again. Unknown work mode stays unclassified instead of being guessed from a city name.
 
 The crawler follows `robots.txt` and crawl delays, keeps a minimum gap between requests to each host, only connects to public addresses, and checks every DNS answer at connect time. A PostgreSQL advisory lock keeps two workers from replacing the catalogue at once. The [verification page](http://localhost:3000/verification) shows the latest run, its duration, the slowest sources, and sources that published nothing recently.
+
+### Search
+
+Search, filters, sorting, and paging run in PostgreSQL, and each page loads 15 listings at a time. A generated `tsvector` column weights the title above the organization, subtype, and field, then location, then description, and a GIN index serves `websearch_to_tsquery`. When the full-text query finds nothing for a word, `pg_trgm` word similarity (threshold 0.5) on the title, organization, and location catches typos and partial words. Every word must match one way or the other. Queries with quotes, `-word`, or `or` use full-text search only, so exclusions stay exact.
 
 ### Sources
 

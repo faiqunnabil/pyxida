@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { load } from 'cheerio'
 import { evidenceLabel, isJobCategory } from '../opportunity'
 import type { Category, Field, Opportunity, Region, WorkMode } from '../opportunity'
+import { remoteOpenToIndonesia } from './classification'
 import { allowedUrl, CrawlError } from './http'
 import { excerpt, normalized, words } from './text'
 import type { Crawler, Page, UrlRule } from './http'
@@ -146,6 +147,9 @@ export async function verifyCandidate(
     featured: candidate.featured,
     field: candidate.field,
     workMode: candidate.workMode,
+    openToIndonesia:
+      candidate.region === 'indonesia' ||
+      (candidate.workMode === 'remote' && remoteOpenToIndonesia(candidate.location, proof.text)),
     description: candidate.description || excerpt(proof.text),
     deadline: proof.deadline,
     verifiedAt: now.toISOString(),

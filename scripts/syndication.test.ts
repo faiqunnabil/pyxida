@@ -12,6 +12,7 @@ const item: Opportunity = {
   organization: 'Example CTF',
   location: 'Online',
   region: 'international',
+  openToIndonesia: false,
   featured: false,
   field: null,
   workMode: null,

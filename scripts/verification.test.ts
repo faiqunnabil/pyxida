@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { allowedUrl, createCrawler, isPublicAddress } from '../src/server/http'
-import { classifyEmployment, classifyField, classifyWorkMode } from '../src/server/classification'
+import {
+  classifyEmployment,
+  classifyField,
+  classifyWorkMode,
+  remoteOpenToIndonesia,
+} from '../src/server/classification'
 import type { Crawler, Page } from '../src/server/http'
 import { deadlineFrom } from '../src/server/programs'
 import { excerpt } from '../src/server/text'
@@ -239,4 +244,25 @@ test('page text skips an empty skip-link target and reads the main content', () 
     heading: 'Backend Developer',
     text: 'Backend Developer Build payment services.',
   })
+})
+
+test('remote roles count as open to Indonesia only when the listing hires there', () => {
+  const open = [
+    ['Remote', 'We hire from anywhere in the world and pay in USD.'],
+    ['Remote - APAC', 'Join our platform team.'],
+    ['Worldwide', 'Async team across twelve time zones.'],
+    ['Remote', 'Candidates in Indonesia, Vietnam or the Philippines are welcome.'],
+    ['Jakarta, Indonesia', 'Hybrid office near Sudirman.'],
+  ]
+  const closed = [
+    ['Remote - US', 'Work from anywhere in the United States.'],
+    ['Remote', 'You must be located in the US or Canada.'],
+    ['Remote', 'Applicants must be authorized to work in the United States.'],
+    ['Remote, Worldwide', 'This role is US-only due to payroll rules.'],
+    ['Remote', 'Join our backend team building payments.'],
+    ['Singapore / Remote', 'Hiring across Asia-Pacific.'],
+  ]
+  for (const [location, text] of open) assert.equal(remoteOpenToIndonesia(location, text), true, location + ': ' + text)
+  for (const [location, text] of closed)
+    assert.equal(remoteOpenToIndonesia(location, text), false, location + ': ' + text)
 })

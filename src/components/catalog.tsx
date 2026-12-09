@@ -12,7 +12,8 @@ import {
   workModes,
 } from '../opportunity'
 import type { Category, Field, Listing, Region } from '../opportunity'
-import { deadlineWindows, pageSize, type ListingSearch } from '../listing-search'
+import { SaveButton } from './saved'
+import { deadlineWindows, feedQuery, isFiltered, pageSize, type ListingSearch } from '../listing-search'
 import type { ListingPage } from '../server/db'
 
 export function dateLabel(value: string, withTime = false) {
@@ -30,6 +31,15 @@ function Deadline({ item }: { item: Listing }) {
       {item.deadline ? <time dateTime={item.deadline}>Deadline {dateLabel(item.deadline)}</time> : 'No deadline listed'}
     </span>
   )
+}
+
+const closingDays = 3
+
+function ClosingSoon({ deadline, now }: { deadline: string | null; now: number }) {
+  if (!deadline) return null
+  const days = Math.ceil((Date.parse(deadline) - now) / 86_400_000)
+  if (days < 0 || days > closingDays) return null
+  return <span className="closing-badge">{days <= 1 ? 'Closes today' : `Closes in ${days} days`}</span>
 }
 
 export function ResultItem({ item, now }: { item: Listing; now: number }) {
@@ -56,6 +66,7 @@ export function ResultItem({ item, now }: { item: Listing; now: number }) {
             {item.title}
           </Link>
           {isNew(item, now) && <span className="new-badge">New</span>}
+          <ClosingSoon deadline={item.deadline} now={now} />
         </h3>
       </div>
       <div className="result-meta">
@@ -66,6 +77,7 @@ export function ResultItem({ item, now }: { item: Listing; now: number }) {
         </span>
         <Deadline item={item} />
       </div>
+      <SaveButton id={item.id} title={item.title} compact />
     </li>
   )
 }
@@ -209,10 +221,12 @@ export function CatalogScreen({
         </div>
         <p className="subscribe">
           <Rss size={15} aria-hidden="true" />
-          Follow {category ? categoryInfo[category].name.toLowerCase() : 'new listings'}:{' '}
-          <a href={`/feed.xml${category ? `?category=${category}` : ''}`}>RSS feed</a>
+          {isFiltered(search)
+            ? 'Follow this search'
+            : `Follow ${category ? categoryInfo[category].name.toLowerCase() : 'new listings'}`}
+          : <a href={`/feed.xml${feedQuery(search, category)}`}>RSS feed</a>
           <span aria-hidden="true">·</span>
-          <a href={`/calendar.ics${category ? `?category=${category}` : ''}`}>Deadline calendar (.ics)</a>
+          <a href={`/calendar.ics${feedQuery(search, category)}`}>Deadline calendar (.ics)</a>
         </p>
 
         <div className="catalog-layout">

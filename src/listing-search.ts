@@ -26,3 +26,24 @@ export type ListingSearch = z.infer<typeof listingSearch>
 export const listingQuery = listingSearch.extend({ category: z.enum(categories).optional() })
 
 export type ListingQuery = z.infer<typeof listingQuery>
+
+const filterKeys = ['q', 'region', 'field', 'mode', 'due'] as const
+
+/** Feed URL filters, parsed like the catalogue page; only an unknown category fails. */
+export const feedSearch = (params: URLSearchParams) =>
+  listingQuery.safeParse({
+    ...Object.fromEntries(filterKeys.map((key) => [key, params.get(key) ?? undefined])),
+    due: params.has('due') ? Number(params.get('due')) : undefined,
+    category: params.get('category') ?? undefined,
+  })
+
+export const isFiltered = (search: ListingSearch) => filterKeys.some((key) => search[key] !== undefined)
+
+/** Query string that carries the current filters to the RSS and calendar feeds. */
+export function feedQuery(search: ListingSearch, category?: string) {
+  const params = new URLSearchParams()
+  if (category) params.set('category', category)
+  for (const key of filterKeys) if (search[key] !== undefined) params.set(key, String(search[key]))
+  const query = params.toString()
+  return query ? `?${query}` : ''
+}

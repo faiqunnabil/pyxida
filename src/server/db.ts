@@ -1,6 +1,6 @@
 import pg from 'pg'
 import type { PoolClient } from 'pg'
-import { pageSize, type ListingQuery } from '../listing-search'
+import { isFiltered, pageSize, type ListingQuery } from '../listing-search'
 import type { Catalog, Category, Listing, Opportunity, VerificationOverview } from '../opportunity'
 import { crawlIntervalMinutes } from './crawl-config'
 import type { LlmCache } from './llm'
@@ -134,6 +134,64 @@ export async function searchListings(query: ListingQuery): Promise<ListingPage> 
     console.error('PostgreSQL listings:', error instanceof Error ? error.message : error)
     return empty
   }
+}
+
+/** Active listings among the given ids, in the order given. */
+export async function readListingsById(ids: string[]): Promise<Listing[]> {
+  if (!hasDatabaseConfig() || !ids.length) return []
+  try {
+    const result = await database().query<{ items: Listing[] }>(
+      `SELECT COALESCE(jsonb_agg(${listingJson} ORDER BY array_position($1::text[], id)), '[]'::jsonb) AS items
+       FROM opportunities LEFT JOIN opportunity_sightings USING (id)
+       WHERE id = ANY($1::text[]) AND ${activeListing}`,
+      [ids],
+    )
+    return result.rows[0].items
+  } catch (error) {
+    console.error('PostgreSQL saved listings:', error instanceof Error ? error.message : error)
+    return []
+  }
+}
+
+/** Active listings that share words with a listing's title, same category first. */
+export async function readSimilar(id: string): Promise<Listing[]> {
+  if (!hasDatabaseConfig()) return []
+  try {
+    const result = await database().query<{ items: Listing[] }>(
+      `
+      WITH target AS (
+        SELECT id AS target_id, category AS target_category, lower(title) AS target_title,
+          lower(organization) AS target_organization,
+          (SELECT string_agg(quote_literal(lexeme), ' | ')
+            FROM unnest(to_tsvector('english', translate(title, '/', ' '))))::tsquery AS terms
+        FROM opportunities WHERE id = $1
+      ), ranked AS (
+        SELECT DISTINCT ON (lower(title), lower(organization))
+          opportunities.*, opportunity_sightings.first_seen_at,
+          (category = target_category)::int + ts_rank(search, terms) AS score
+        FROM opportunities LEFT JOIN opportunity_sightings USING (id), target
+        WHERE ${activeListing} AND id <> target_id AND search @@ terms
+          AND NOT (lower(title) = target_title AND lower(organization) = target_organization)
+        ORDER BY lower(title), lower(organization), score DESC
+      )
+      SELECT COALESCE(jsonb_agg(${listingJson} ORDER BY score DESC, id), '[]'::jsonb) AS items
+      FROM (SELECT * FROM ranked ORDER BY score DESC, id LIMIT 4) top
+      `,
+      [id],
+    )
+    return result.rows[0].items
+  } catch (error) {
+    console.error('PostgreSQL similar listings:', error instanceof Error ? error.message : error)
+    return []
+  }
+}
+
+/** Full listings for the feeds, narrowed by the same search as the catalogue page. */
+export async function readFeedItems(query: ListingQuery, sort: 'newest' | 'deadline') {
+  const items = (await readCatalog()).items.filter((item) => !query.category || item.category === query.category)
+  if (!isFiltered(query)) return items
+  const ids = new Set((await searchListings({ ...query, sort, limit: 300 })).items.map((item) => item.id))
+  return items.filter((item) => ids.has(item.id))
 }
 
 const quietRuns = 5

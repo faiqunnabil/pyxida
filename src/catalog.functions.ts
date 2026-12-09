@@ -18,6 +18,20 @@ export const getOpportunity = createServerFn({ method: 'GET' })
     return (await readCatalog()).items.find((item) => item.id === data.id) ?? null
   })
 
+export const getSimilar = createServerFn({ method: 'GET' })
+  .validator(z.object({ id: z.string().regex(/^[a-f0-9]{24}$/) }))
+  .handler(async ({ data }) => {
+    const { readSimilar } = await import('./server/db')
+    return readSimilar(data.id)
+  })
+
+export const getSavedListings = createServerFn({ method: 'GET' })
+  .validator(z.object({ ids: z.array(z.string().regex(/^[a-f0-9]{24}$/)).max(100) }))
+  .handler(async ({ data }) => {
+    const { readListingsById } = await import('./server/db')
+    return readListingsById(data.ids)
+  })
+
 export const getCompany = createServerFn({ method: 'GET' })
   .validator(z.object({ slug: z.string().regex(/^[a-z0-9-]{1,100}$/) }))
   .handler(async ({ data }) => {
@@ -36,9 +50,9 @@ export const getVerificationOverview = createServerFn({ method: 'GET' }).handler
 export const askAssistant = createServerFn({ method: 'POST' })
   .validator(assistantInput)
   .handler(async ({ data }) => {
-    const [{ answerQuestion }, { readCatalog }] = await Promise.all([
+    const [{ answerQuestion, databaseSearch }, { readCatalog }] = await Promise.all([
       import('./server/assistant'),
       import('./server/db'),
     ])
-    return answerQuestion(data.messages, (await readCatalog()).items)
+    return answerQuestion(data.messages, (await readCatalog()).items, { search: (input) => databaseSearch(input) })
   })

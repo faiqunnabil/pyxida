@@ -1,6 +1,7 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
-import { getCatalog } from '../catalog.functions'
+import { getListings } from '../catalog.functions'
 import { CatalogScreen } from '../components/catalog'
+import { listingSearch } from '../listing-search'
 import { categories, categoryInfo, sectionUrls } from '../opportunity'
 
 const legacySections = new Map([
@@ -13,12 +14,14 @@ const legacySections = new Map([
 ])
 
 export const Route = createFileRoute('/$section')({
-  loader: async ({ params }) => {
+  validateSearch: listingSearch,
+  loaderDeps: ({ search }) => search,
+  loader: async ({ params, deps }) => {
     const translated = legacySections.get(params.section)
     if (translated) throw redirect({ to: '/$section', params: { section: translated }, statusCode: 308 })
     const category = categories.find((item) => sectionUrls[item] === params.section)
     if (!category) throw notFound()
-    return { category, catalog: await getCatalog() }
+    return { category, page: await getListings({ data: { ...deps, category } }) }
   },
   head: ({ loaderData }) =>
     loaderData ? { meta: [{ title: `${categoryInfo[loaderData.category].name} | Pyxida` }] } : {},
@@ -26,6 +29,15 @@ export const Route = createFileRoute('/$section')({
 })
 
 function Section() {
-  const { category, catalog } = Route.useLoaderData()
-  return <CatalogScreen key={category} category={category} catalog={catalog} />
+  const { category, page } = Route.useLoaderData()
+  const navigate = Route.useNavigate()
+  return (
+    <CatalogScreen
+      key={category}
+      category={category}
+      page={page}
+      search={Route.useSearch()}
+      onSearch={(search) => navigate({ search, replace: true, resetScroll: false, viewTransition: false })}
+    />
+  )
 }

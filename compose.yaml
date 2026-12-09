@@ -9,6 +9,7 @@ x-database-env: &database-env
 x-openrouter-env: &openrouter-env
   OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
   OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3.5-super-vl:free}
+  OPENROUTER_FALLBACK_MODELS: ${OPENROUTER_FALLBACK_MODELS:-meta/muse-ember-1.1:free,nvidia/nemotron-3-ultra-550b-a55b:free}
 
 services:
   db:

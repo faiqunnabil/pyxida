@@ -123,7 +123,8 @@ async function crawl() {
       )
 
       for (const scan of scans) {
-        await replaceSource(client, scan.source, scan.verified)
+        // An unreachable source keeps its listings; they expire on their own after 24 hours.
+        if (scan.status === 'ok') await replaceSource(client, scan.source, scan.verified)
         const result = { ...scan, verified: scan.verified.length }
         summary.push(result)
         console.log(JSON.stringify(result))

@@ -15,7 +15,7 @@ import {
 import { feedSources } from '../src/server/feeds'
 import { createCrawler, CrawlError } from '../src/server/http'
 import type { Crawler } from '../src/server/http'
-import { jobSources } from '../src/server/jobs'
+import { jobSources, loadRegistry } from '../src/server/jobs'
 import { llmConfig } from '../src/server/llm'
 import { programSources } from '../src/server/programs'
 import { review } from '../src/server/review'
@@ -23,7 +23,6 @@ import { discoverSources } from '../src/server/source-discovery'
 import { verifyCandidate } from '../src/server/verify'
 import type { Opportunity } from '../src/opportunity'
 
-const staticSources = [...jobSources, ...feedSources, ...programSources]
 const discoveryIntervalMs = 7 * 86_400_000
 const watch = process.argv.includes('--watch')
 const interval = crawlIntervalMinutes()
@@ -67,7 +66,9 @@ async function crawl() {
     }
 
     const crawler = createCrawler()
-    const sources = [...staticSources, ...(await aiSources(crawler))]
+    const boards = await loadRegistry()
+    console.log(JSON.stringify({ event: 'registry_loaded', boards: boards.length }))
+    const sources = [...jobSources(boards), ...feedSources, ...programSources, ...(await aiSources(crawler))]
     const summary = []
     for (let start = 0; start < sources.length && !shutdown.signal.aborted; start += 4) {
       const scans = await Promise.all(

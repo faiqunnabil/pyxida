@@ -1,0 +1,22 @@
+[project]
+name = "pyxida-registry"
+version = "0.1.0"
+description = "Builds the registry of public job boards that Pyxida crawls."
+requires-python = ">=3.12"
+dependencies = ["scrapling[fetchers]==0.5.3"]
+
+[dependency-groups]
+dev = ["pytest>=9.2.0", "ruff>=0.17.6"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

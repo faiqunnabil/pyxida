@@ -41,12 +41,23 @@ services:
     environment:
       <<: [*database-env, *openrouter-env]
       CRAWL_INTERVAL_MINUTES: ${CRAWL_INTERVAL_MINUTES:-180}
+      BOARD_REGISTRY_PATH: /registry/boards.json
+    volumes:
+      - board-registry:/registry:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
     init: true
     restart: unless-stopped
     stop_grace_period: 45s
+  registry:
+    build: ./registry
+    environment:
+      REGISTRY_INTERVAL_DAYS: ${REGISTRY_INTERVAL_DAYS:-7}
+    volumes:
+      - board-registry:/registry
+    init: true
+    restart: unless-stopped
   web:
     build:
       context: .
@@ -76,3 +87,4 @@ services:
     restart: unless-stopped
 volumes:
   catalog-db:
+  board-registry:

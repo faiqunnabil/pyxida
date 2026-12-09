@@ -13,7 +13,7 @@ docker compose ps
 docker compose logs -f worker
 ```
 
-Open [Pyxida on localhost](http://localhost:3000). Set `PYXIDA_PORT` in `.env` to change the host port. Compose runs the migrations service, then starts the web and crawler services. The worker starts a crawl on launch and waits `CRAWL_INTERVAL_MINUTES` after each run. The default is 180 minutes. The first catalogue is empty while the worker checks official sources. `docker compose down` stops the stack and keeps the PostgreSQL volume.
+Open [Pyxida on localhost](http://localhost:3000). Set `PYXIDA_PORT` in `.env` to change the host port. Compose runs the migrations service, then starts the web, crawler, and board registry services. The worker starts a crawl on launch and waits `CRAWL_INTERVAL_MINUTES` after each run. The default is 180 minutes. The first catalogue is empty while the worker checks official sources. `docker compose down` stops the stack and keeps the PostgreSQL volume.
 
 Check a crawl manually with `docker compose run --rm worker npm run crawl`. Logs show source status, counts, and rejection reasons. Published opportunities appear only after a source is reachable and the worker has validated the listing and its official application path. On-site, remote, and hybrid sections use explicit source information. A remote role may restrict applicants by country or time zone.
 
@@ -35,7 +35,21 @@ Other Opportunities includes research calls from Universitas Andalas and Univers
 
 Competitions tracks Techcomfest Web Application, Tech League Software Development, Makassar Hackathon, the ICPC Indonesia National Contest, and UGM’s National Networking Competition. The worker checks each organizer’s published registration window and signup route. The Makassar adapter reads the public event schedule embedded in the site’s JavaScript asset as text.
 
-Structured feeds add Indonesian roles from Kalibrr, open capture-the-flag contests from CTFtime, and conference calls for papers from the confs.tech dataset. Job boards cover 33 employers on Greenhouse, Lever, and Ashby. SmartRecruiters and Amazon were dropped because `robots.txt` disallows crawling their API or application sign-in pages. Within each board's cap, jobs with a stated employment type come first, so the AI quota is spent only on the remainder.
+Structured feeds add Indonesian roles from Kalibrr, open capture-the-flag contests from CTFtime, and conference calls for papers from the confs.tech dataset. Job boards cover 33 curated employers plus 1,281 more from the board registry: Greenhouse, Lever, and Ashby boards worldwide and Indonesian employers' Kalibrr pages. SmartRecruiters and Amazon were dropped because `robots.txt` disallows crawling their API or application sign-in pages. Within each board's cap, jobs with a stated employment type come first, so the AI quota is spent only on the remainder. Registry boards are capped at five jobs each and crawled with Indonesian boards first, so one crawl stays polite to each host.
+
+### Board registry
+
+The board registry lists public job boards that currently publish at least one role in a supported field. A [Scrapling](https://github.com/D4Vinci/Scrapling) spider in `registry/` builds it. In Compose, the `registry` service rebuilds it on launch and then every `REGISTRY_INTERVAL_DAYS` days (default 7, allowed 1 to 30). It writes the result to the shared `board-registry` volume, and the worker reads the latest copy at the start of each crawl, so new employers appear without a redeploy. A rebuild that finds fewer than half the boards already listed is discarded and the previous registry stays. Until the first rebuild finishes, or if the file cannot be read, the worker uses the copy bundled in `src/server/boards.json`. Follow the service with `docker compose logs -f registry`.
+
+The spider reads the open internship and new-grad lists from SimplifyJobs, vanshb03, speedyapply, and hiring-without-whiteboards, and checks every Greenhouse, Lever, and Ashby board they link through the board's public jobs API. It finds Indonesian employers through Kalibrr's job search, keeping companies with an open, public role in Indonesia. The spider obeys `robots.txt` and crawl delays, identifies itself as `PyxidaBot`, and does not impersonate a browser. The worker still verifies every listing on each crawl.
+
+To refresh the bundled copy outside Docker, with Python 3.12 and [uv](https://docs.astral.sh/uv/):
+
+```sh
+cd registry
+uv sync
+uv run python spider.py
+```
 
 The crawler only connects to public addresses. It rejects IP literals, checks every DNS answer at connect time, and validates each `robots.txt` redirect.
 

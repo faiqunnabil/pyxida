@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { siteUrl } from '../site'
 import { feedSearch } from '../listing-search'
 import { categoryInfo } from '../opportunity'
 
@@ -30,7 +31,7 @@ export const Route = createFileRoute('/calendar.ics')({
           : ids
             ? 'Pyxida saved listings'
             : `Pyxida ${category ? categoryInfo[category].name : 'deadlines'}`
-        return new Response(deadlineCalendar(items, url.origin, name), {
+        return new Response(deadlineCalendar(items, siteUrl(request), name), {
           headers: {
             'Content-Type': 'text/calendar; charset=utf-8',
             'Content-Disposition': `${id ? 'attachment' : 'inline'}; filename="pyxida${id ? `-${id}` : ''}.ics"`,

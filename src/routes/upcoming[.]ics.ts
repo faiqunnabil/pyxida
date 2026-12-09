@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { siteUrl } from '../site'
 import { seasonalProgrammes } from '../programmes'
 
 export const Route = createFileRoute('/upcoming.ics')({
@@ -11,7 +12,7 @@ export const Route = createFileRoute('/upcoming.ics')({
         if (!programmes.length || !programmes.some((programme) => programme.usual))
           return new Response('Not found', { status: 404 })
         const { programmeCalendar } = await import('../server/syndication')
-        return new Response(programmeCalendar(programmes, url.origin), {
+        return new Response(programmeCalendar(programmes, siteUrl(request)), {
           headers: {
             'Content-Type': 'text/calendar; charset=utf-8',
             'Content-Disposition': `${slug ? 'attachment' : 'inline'}; filename="pyxida-${slug ?? 'programmes'}.ics"`,

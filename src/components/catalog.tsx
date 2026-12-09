@@ -15,6 +15,7 @@ import type { Category, Field, Listing, Region } from '../opportunity'
 import { SaveButton } from './saved'
 import { deadlineWindows, feedQuery, isFiltered, pageSize, type ListingSearch } from '../listing-search'
 import type { ListingPage } from '../server/db'
+import { sitePath } from '../site'
 
 export function dateLabel(value: string, withTime = false) {
   return new Intl.DateTimeFormat('en-GB', {
@@ -224,9 +225,9 @@ export function CatalogScreen({
           {isFiltered(search)
             ? 'Follow this search'
             : `Follow ${category ? categoryInfo[category].name.toLowerCase() : 'new listings'}`}
-          : <a href={`/feed.xml${feedQuery(search, category)}`}>RSS feed</a>
+          : <a href={sitePath(`/feed.xml${feedQuery(search, category)}`)}>RSS feed</a>
           <span aria-hidden="true">·</span>
-          <a href={`/calendar.ics${feedQuery(search, category)}`}>Deadline calendar (.ics)</a>
+          <a href={sitePath(`/calendar.ics${feedQuery(search, category)}`)}>Deadline calendar (.ics)</a>
         </p>
 
         <div className="catalog-layout">

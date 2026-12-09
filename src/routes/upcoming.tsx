@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { getOpenProgrammes } from '../catalog.functions'
 import { dateLabel } from '../components/catalog'
 import { nextOpenings, seasonalProgrammes } from '../programmes'
+import { sitePath } from '../site'
 
 export const Route = createFileRoute('/upcoming')({
   loader: () => getOpenProgrammes(),
@@ -32,7 +33,7 @@ function Upcoming() {
       <h1>Upcoming programmes</h1>
       <p>
         These national programmes open once or twice a year. The expected dates are estimates from past rounds, so
-        always confirm on the official site. <a href="/upcoming.ics">Subscribe to every reminder</a>.
+        always confirm on the official site. <a href={sitePath('/upcoming.ics')}>Subscribe to every reminder</a>.
       </p>
       <ul className="programme-list">
         {programmes.map((programme) => {
@@ -96,7 +97,11 @@ function Upcoming() {
                     Official site<span className="sr-only"> of {programme.name} in a new tab</span>
                   </a>
                   {programme.usual && (
-                    <a className="button button-outline" href={`/upcoming.ics?programme=${programme.slug}`} download>
+                    <a
+                      className="button button-outline"
+                      href={sitePath(`/upcoming.ics?programme=${programme.slug}`)}
+                      download
+                    >
                       <BellRing size={17} aria-hidden="true" />
                       Remind me<span className="sr-only"> when {programme.name} opens</span>
                     </a>

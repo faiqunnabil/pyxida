@@ -8,11 +8,15 @@ import {
   listDiscoveredSources,
   llmCache,
   pruneLlmCache,
+  readNewListings,
+  readSourceOpportunities,
   recordDiscoveryRun,
   replaceSource,
   saveDiscoveredSources,
 } from '../src/server/db'
 import { feedSources } from '../src/server/feeds'
+import { discordConfig, newListingMessages, postDiscord, sourceAlert, sourceChanges } from '../src/server/discord'
+import type { SourceStatus } from '../src/server/discord'
 import { createCrawler, CrawlError } from '../src/server/http'
 import type { Crawler } from '../src/server/http'
 import { jobSources, loadRegistry } from '../src/server/jobs'
@@ -20,7 +24,7 @@ import { llmConfig } from '../src/server/llm'
 import { programSources } from '../src/server/programs'
 import { review } from '../src/server/review'
 import { discoverSources } from '../src/server/source-discovery'
-import { verifyCandidate } from '../src/server/verify'
+import { opportunityId, recentlyVerified, verifyCandidate } from '../src/server/verify'
 import type { Opportunity } from '../src/opportunity'
 
 const discoveryIntervalMs = 7 * 86_400_000
@@ -56,6 +60,22 @@ async function aiSources(crawler: Crawler) {
   return [...pages.values()].map((page) => officialPageSource(page, { cache: llmCache }))
 }
 
+async function announce(history: SourceStatus[][], summary: SourceStatus[], startedAt: Date) {
+  const discord = discordConfig()
+  for (const name of discord.invalid) console.error(`${name} is not a Discord webhook URL, so it is not used.`)
+  try {
+    // The first crawl finds the whole catalogue at once, so only later crawls announce new listings.
+    if (discord.listings && history.length)
+      for (const message of newListingMessages(await readNewListings(startedAt), discord.origin))
+        await postDiscord(discord.listings, message)
+    const [previous = [], earlier = []] = history
+    const alert = sourceAlert(sourceChanges(earlier, previous, summary))
+    if (discord.alerts && alert) await postDiscord(discord.alerts, alert)
+  } catch (error) {
+    console.error('Discord:', error instanceof Error ? error.message : error)
+  }
+}
+
 async function crawl() {
   const client = await database().connect()
   try {
@@ -76,12 +96,20 @@ async function crawl() {
         sources.slice(start, start + 4).map(async (source) => {
           const rejected: Record<string, number> = {}
           const began = performance.now()
+          let reused = 0
           try {
             const candidates = await source.discover(crawler)
+            const known = new Map((await readSourceOpportunities(source.key)).map((item) => [item.id, item]))
             const verified: Opportunity[] = []
             for (let index = 0; index < candidates.length; index += 6) {
               await Promise.all(
                 candidates.slice(index, index + 6).map(async (candidate) => {
+                  const previous = known.get(opportunityId(candidate.key))
+                  if (previous && recentlyVerified(previous)) {
+                    verified.push(previous)
+                    reused += 1
+                    return
+                  }
                   try {
                     const { opportunity, text } = await verifyCandidate(candidate, crawler)
                     verified.push(
@@ -99,6 +127,7 @@ async function crawl() {
               status: 'ok' as const,
               discovered: candidates.length,
               verified,
+              reused,
               rejected,
               error: undefined,
               durationMs: Math.round(performance.now() - began),
@@ -109,6 +138,7 @@ async function crawl() {
               status: 'unavailable' as const,
               discovered: 0,
               verified: [],
+              reused,
               rejected,
               error:
                 error instanceof CrawlError
@@ -123,18 +153,27 @@ async function crawl() {
       )
 
       for (const scan of scans) {
-        await replaceSource(client, scan.source, scan.verified)
+        // An unreachable source keeps its listings; they expire on their own after 24 hours.
+        if (scan.status === 'ok') await replaceSource(client, scan.source, scan.verified)
         const result = { ...scan, verified: scan.verified.length }
         summary.push(result)
         console.log(JSON.stringify(result))
       }
     }
     await pruneLlmCache()
+    const history = await client.query<{ summary: SourceStatus[] }>(
+      'SELECT summary FROM verification_runs ORDER BY id DESC LIMIT 2',
+    )
     await client.query('INSERT INTO verification_runs (sources_ok, summary, started_at) VALUES ($1, $2::jsonb, $3)', [
       summary.filter((item) => item.status === 'ok').length,
       JSON.stringify(summary),
       startedAt,
     ])
+    await announce(
+      history.rows.map((row) => row.summary),
+      summary,
+      startedAt,
+    )
     if (summary.length && summary.every((item) => item.status === 'unavailable'))
       throw new Error('No sources could be reached or processed.')
   } finally {

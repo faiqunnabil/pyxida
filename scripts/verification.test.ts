@@ -11,7 +11,7 @@ import {
 import type { Crawler, Page } from '../src/server/http'
 import { deadlineFrom } from '../src/server/programs'
 import { excerpt } from '../src/server/text'
-import { htmlContent, verify } from '../src/server/verify'
+import { htmlContent, opportunityId, recentlyVerified, verify } from '../src/server/verify'
 import type { Candidate } from '../src/server/verify'
 
 const title = 'Software Engineering Internship'
@@ -273,6 +273,20 @@ test('remote roles count as open to Indonesia only when the listing hires there'
   for (const [location, text] of open) assert.equal(remoteOpenToIndonesia(location, text), true, location + ': ' + text)
   for (const [location, text] of closed)
     assert.equal(remoteOpenToIndonesia(location, text), false, location + ': ' + text)
+})
+
+test('keeps a recent verification for 6 to 12 hours, spread by listing, and never past the deadline', () => {
+  const now = Date.parse('2026-12-10T12:00:00Z')
+  const hoursAgo = (hours: number) => new Date(now - hours * 3_600_000).toISOString()
+  const ids = Array.from({ length: 50 }, (_, index) => opportunityId(`listing-${index}`))
+  for (const id of ids) {
+    assert.equal(recentlyVerified({ id, verifiedAt: hoursAgo(5.9), deadline: null }, now), true)
+    assert.equal(recentlyVerified({ id, verifiedAt: hoursAgo(12), deadline: null }, now), false)
+  }
+  assert.ok(new Set(ids.map((id) => recentlyVerified({ id, verifiedAt: hoursAgo(9), deadline: null }, now))).size === 2)
+  assert.equal(recentlyVerified({ id: ids[0], verifiedAt: hoursAgo(1), deadline: hoursAgo(0.5) }, now), false)
+  assert.equal(opportunityId('listing-0'), ids[0])
+  assert.match(ids[0], /^[0-9a-f]{24}$/)
 })
 
 test('marks internships, junior titles, and graduate-friendly text as entry level', () => {

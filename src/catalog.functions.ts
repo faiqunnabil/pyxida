@@ -36,9 +36,9 @@ export const getVerificationOverview = createServerFn({ method: 'GET' }).handler
 export const askAssistant = createServerFn({ method: 'POST' })
   .validator(assistantInput)
   .handler(async ({ data }) => {
-    const [{ answerQuestion }, { readCatalog }] = await Promise.all([
+    const [{ answerQuestion, databaseSearch }, { readCatalog }] = await Promise.all([
       import('./server/assistant'),
       import('./server/db'),
     ])
-    return answerQuestion(data.messages, (await readCatalog()).items)
+    return answerQuestion(data.messages, (await readCatalog()).items, { search: (input) => databaseSearch(input) })
   })

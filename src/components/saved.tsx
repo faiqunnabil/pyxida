@@ -1,5 +1,6 @@
 import { Bookmark, BookmarkCheck } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
+import { useT } from '../i18n'
 
 const storageKey = 'saved-listings'
 const changed = 'saved-listings-changed'
@@ -43,6 +44,7 @@ export function setSaved(ids: string[]) {
 }
 
 export function SaveButton({ id, title, compact = false }: { id: string; title: string; compact?: boolean }) {
+  const t = useT()
   const saved = useSaved()
   const isSaved = saved.includes(id)
   return (
@@ -53,7 +55,13 @@ export function SaveButton({ id, title, compact = false }: { id: string; title: 
       onClick={() => setSaved(isSaved ? saved.filter((entry) => entry !== id) : [id, ...saved])}
     >
       {isSaved ? <BookmarkCheck size={17} aria-hidden="true" /> : <Bookmark size={17} aria-hidden="true" />}
-      {compact ? <span className="sr-only">Save {title}</span> : isSaved ? 'Saved' : 'Save'}
+      {compact ? (
+        <span className="sr-only">
+          {t('Save')} {title}
+        </span>
+      ) : (
+        t(isSaved ? 'Saved' : 'Save')
+      )}
     </button>
   )
 }

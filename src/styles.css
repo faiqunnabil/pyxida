@@ -169,12 +169,18 @@ svg {
 .theme-toggle:hover {
   border-color: var(--ink);
 }
-.method-link {
+.method-link,
+.lang-switch {
   text-decoration: underline;
   text-align: right;
   font-size: 0.88rem;
   font-weight: 600;
   white-space: nowrap;
+}
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .mobile-menu {
   display: none;

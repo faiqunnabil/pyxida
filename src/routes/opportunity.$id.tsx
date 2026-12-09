@@ -15,6 +15,7 @@ import {
   workModeInfo,
 } from '../opportunity'
 import { sitePath } from '../site'
+import { translate, useLocale } from '../i18n'
 
 export const Route = createFileRoute('/opportunity/$id')({
   loader: async ({ params }) => {
@@ -26,13 +27,17 @@ export const Route = createFileRoute('/opportunity/$id')({
     if (!opportunity) throw notFound()
     return { ...opportunity, similar }
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
     if (!loaderData) return {}
+    const { locale } = match.context
+    const t = (text: string) => translate(locale, text)
     const title = `${loaderData.title} | ${loaderData.organization}`
     const description = [
-      loaderData.subtype,
+      t(loaderData.subtype),
       loaderData.location,
-      loaderData.deadline ? `Deadline ${dateLabel(loaderData.deadline)}` : 'No deadline listed',
+      loaderData.deadline
+        ? `${t('Deadline')} ${dateLabel(loaderData.deadline, false, locale)}`
+        : t('No deadline listed'),
     ].join(' · ')
     return {
       meta: [
@@ -61,19 +66,22 @@ What is wrong (closed, wrong deadline, wrong category, broken link, other)?
 function OpportunityDetail() {
   const item = Route.useLoaderData()
   const [now] = useState(() => Date.now())
+  const locale = useLocale()
+  const t = (text: string) => translate(locale, text)
+  const newTab = <span className="sr-only"> {t('in a new tab')}</span>
   return (
     <main className="wrap detail" id="main" tabIndex={-1}>
       <Link className="breadcrumb" to="/$section" params={{ section: sectionUrls[item.category] }}>
-        {categoryInfo[item.category].name}
+        {t(categoryInfo[item.category].name)}
       </Link>
       <div className="detail-grid">
         <article>
           <p className="label">
-            {item.subtype} ·{' '}
+            {t(item.subtype)} ·{' '}
             <Link to="/company/$slug" params={{ slug: companySlug(item.organization) }}>
               {item.organization}
             </Link>
-            {item.field ? ` · ${fieldInfo[item.field]}` : ''}
+            {item.field ? ` · ${t(fieldInfo[item.field])}` : ''}
           </p>
           <h1>{item.title}</h1>
           <div className="detail-meta">
@@ -81,7 +89,7 @@ function OpportunityDetail() {
               <MapPin size={18} aria-hidden="true" />
               <span>
                 {item.location}
-                {item.location === regionInfo[item.region] ? '' : ` · ${regionInfo[item.region]}`}
+                {item.location === regionInfo[item.region] ? '' : ` · ${t(regionInfo[item.region])}`}
               </span>
             </p>
             <p>
@@ -89,34 +97,37 @@ function OpportunityDetail() {
               <span>
                 {item.deadline ? (
                   <>
-                    Deadline <time dateTime={item.deadline}>{dateLabel(item.deadline, true)}</time> Jakarta time
+                    {t('Deadline')} <time dateTime={item.deadline}>{dateLabel(item.deadline, true, locale)}</time>{' '}
+                    {t('Jakarta time')}
                   </>
                 ) : (
-                  'No deadline listed'
+                  t('No deadline listed')
                 )}
               </span>
             </p>
           </div>
           {isJobCategory(item.category) && (
             <p>
-              Work arrangement{' '}
-              <strong>{item.workMode ? workModeInfo[item.workMode].name : 'not specified by the employer'}</strong>.
+              {t('Work arrangement')}{' '}
+              <strong>{t(item.workMode ? workModeInfo[item.workMode].name : 'not specified by the employer')}</strong>.
             </p>
           )}
           {item.description && <p>{item.description}</p>}
           <div className="detail-actions">
             <a className="button button-primary" href={item.applicationUrl} target="_blank" rel="noopener noreferrer">
-              Open application page<span className="sr-only"> in a new tab</span>
+              {t('Open application page')}
+              {newTab}
             </a>
             {item.listingUrl !== item.applicationUrl && (
               <a className="button button-outline" href={item.listingUrl} target="_blank" rel="noopener noreferrer">
-                View official listing<span className="sr-only"> in a new tab</span>
+                {t('View official listing')}
+                {newTab}
               </a>
             )}
             {item.deadline && (
               <a className="button button-outline" href={sitePath(`/calendar.ics?id=${item.id}`)} download>
                 <CalendarDays size={17} aria-hidden="true" />
-                Add deadline to calendar
+                {t('Add deadline to calendar')}
               </a>
             )}
             <SaveButton id={item.id} title={item.title} />
@@ -124,17 +135,18 @@ function OpportunityDetail() {
         </article>
         <aside className="evidence">
           <h2>
-            <ShieldCheck size={23} aria-hidden="true" /> Verification evidence
+            <ShieldCheck size={23} aria-hidden="true" /> {t('Verification evidence')}
           </h2>
           <p>
-            Checked <time dateTime={item.verifiedAt}>{dateLabel(item.verifiedAt, true)}</time> Jakarta time.
+            {t('Checked')} <time dateTime={item.verifiedAt}>{dateLabel(item.verifiedAt, true, locale)}</time>{' '}
+            {t('Jakarta time')}.
           </p>
           <ul>
             {item.evidence.map((proof) => (
               <li key={proof.kind}>
                 <a href={proof.url} target="_blank" rel="noopener noreferrer">
-                  {evidenceLabel(proof.kind, item.deadline !== null)}
-                  <span className="sr-only"> in a new tab</span>
+                  {t(evidenceLabel(proof.kind, item.deadline !== null))}
+                  {newTab}
                 </a>
                 <span>{new URL(proof.url).hostname}</span>
               </li>
@@ -142,10 +154,11 @@ function OpportunityDetail() {
           </ul>
           {item.review && (
             <section className="review-notes" aria-labelledby="review-title">
-              <h3 id="review-title">AI review</h3>
+              <h3 id="review-title">{t('AI review')}</h3>
               <p>
-                {item.review.model} read the listing on{' '}
-                <time dateTime={item.review.checkedAt}>{dateLabel(item.review.checkedAt, true)}</time> Jakarta time.
+                {item.review.model} {t('read the listing on')}{' '}
+                <time dateTime={item.review.checkedAt}>{dateLabel(item.review.checkedAt, true, locale)}</time>{' '}
+                {t('Jakarta time')}.
               </p>
               <ul>
                 {item.review.notes.map((note) => (
@@ -154,15 +167,16 @@ function OpportunityDetail() {
               </ul>
             </section>
           )}
-          <Link to="/verification">Read the verification method</Link>
+          <Link to="/verification">{t('Read the verification method')}</Link>
           <a className="report-link" href={reportUrl(item)} target="_blank" rel="noopener noreferrer">
-            Report a problem with this listing<span className="sr-only"> in a new tab</span>
+            {t('Report a problem with this listing')}
+            {newTab}
           </a>
         </aside>
       </div>
       {item.similar.length > 0 && (
         <section className="similar" aria-labelledby="similar-title">
-          <h2 id="similar-title">Similar opportunities</h2>
+          <h2 id="similar-title">{t('Similar opportunities')}</h2>
           <ul className="result-list">
             {item.similar.map((entry) => (
               <ResultItem key={entry.id} item={entry} now={now} />

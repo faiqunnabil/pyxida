@@ -4,20 +4,29 @@ import { useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react'
 import type { AssistantInput } from '../assistant-input'
 import { askAssistant } from '../catalog.functions'
+import { translate, useLocale } from '../i18n'
 
 export const Route = createFileRoute('/assistant')({
-  head: () => ({ meta: [{ title: 'Ask Pyxida | Pyxida' }] }),
+  head: ({ match }) => ({ meta: [{ title: `${translate(match.context.locale, 'Ask Pyxida')} | Pyxida` }] }),
   component: Assistant,
 })
 
 type Turn = AssistantInput['messages'][number]
 
-const suggestions = [
-  'Remote software internships with a deadline this month',
-  'Scholarships open to Indonesian students',
-  'Networking competitions in Indonesia',
-  'Cloud conferences with an open call for papers',
-]
+const suggestions = {
+  en: [
+    'Remote software internships with a deadline this month',
+    'Scholarships open to Indonesian students',
+    'Networking competitions in Indonesia',
+    'Cloud conferences with an open call for papers',
+  ],
+  id: [
+    'Magang software remote yang tenggatnya bulan ini',
+    'Beasiswa yang terbuka untuk mahasiswa Indonesia',
+    'Kompetisi jaringan di Indonesia',
+    'Konferensi cloud yang membuka call for papers',
+  ],
+}
 
 function inline(text: string, key: string): ReactNode[] {
   const parts: ReactNode[] = []
@@ -73,6 +82,8 @@ function Assistant() {
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
+  const locale = useLocale()
+  const t = (text: string) => translate(locale, text)
 
   async function send(question: string) {
     const content = question.trim().slice(0, 2_000)
@@ -85,7 +96,10 @@ function Assistant() {
       const { reply } = await askAssistant({ data: { messages: history } })
       setTurns([...history, { role: 'assistant', content: reply }])
     } catch {
-      setTurns([...history, { role: 'assistant', content: 'The assistant could not answer. Try again in a moment.' }])
+      setTurns([
+        ...history,
+        { role: 'assistant', content: t('The assistant could not answer. Try again in a moment.') },
+      ])
     } finally {
       setPending(false)
       input.current?.focus()
@@ -107,19 +121,20 @@ function Assistant() {
   return (
     <main className="wrap detail assistant-page" id="main" tabIndex={-1}>
       <Link className="breadcrumb" to="/">
-        Catalogue
+        {t('Catalogue')}
       </Link>
-      <h1>Ask Pyxida</h1>
+      <h1>{t('Ask Pyxida')}</h1>
       <p className="method-intro">
-        Ask about the opportunities in the current catalogue. Answers come only from verified listings and link to each
-        one. Check eligibility with the organizer before you apply.
+        {t(
+          'Ask about the opportunities in the current catalogue. Answers come only from verified listings and link to each one. Check eligibility with the organizer before you apply.',
+        )}
       </p>
       <div className="chat-log" role="log" aria-live="polite" aria-busy={pending}>
         {turns.length === 0 && (
           <div className="chat-suggestions">
-            <p>Try one of these:</p>
+            <p>{t('Try one of these:')}</p>
             <ul>
-              {suggestions.map((suggestion) => (
+              {suggestions[locale].map((suggestion) => (
                 <li key={suggestion}>
                   <button type="button" className="button button-outline" onClick={() => void send(suggestion)}>
                     {suggestion}
@@ -131,20 +146,20 @@ function Assistant() {
         )}
         {turns.map((turn, index) => (
           <div key={index} className={`chat-turn chat-${turn.role}`}>
-            <p className="label">{turn.role === 'user' ? 'You' : 'Pyxida'}</p>
+            <p className="label">{turn.role === 'user' ? t('You') : 'Pyxida'}</p>
             {turn.role === 'user' ? <p>{turn.content}</p> : <RichText text={turn.content} />}
           </div>
         ))}
         {pending && (
           <div className="chat-turn chat-assistant">
             <p className="label">Pyxida</p>
-            <p>Searching the catalogue…</p>
+            <p>{t('Searching the catalogue…')}</p>
           </div>
         )}
       </div>
       <form className="chat-form" onSubmit={submit}>
         <label htmlFor="question" className="sr-only">
-          Your question
+          {t('Your question')}
         </label>
         <textarea
           id="question"
@@ -152,13 +167,13 @@ function Assistant() {
           value={draft}
           maxLength={2_000}
           rows={2}
-          placeholder="Ask about internships, scholarships, competitions…"
+          placeholder={t('Ask about internships, scholarships, competitions…')}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={submitOnEnter}
         />
         <button type="submit" className="button button-primary" disabled={pending || !draft.trim()}>
           <Send size={17} aria-hidden="true" />
-          <span>Send</span>
+          <span>{t('Send')}</span>
         </button>
       </form>
     </main>

@@ -172,6 +172,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       '/verification',
       '/assistant',
       '/upcoming',
+      '/id',
+      `/id/opportunity/${'a'.repeat(24)}`,
+      '/id/upcoming',
+      '/id/verification',
     ]) {
       await page.goto(path)
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
@@ -180,3 +184,31 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   })
 }
+
+test('serves the catalogue in Indonesian under /id and keeps the language while browsing', async ({ page }) => {
+  await page.goto('/id')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id')
+  await expect(page).toHaveTitle('Pyxida | Peluang Terverifikasi')
+  await expect(page.getByText('5 hasil')).toBeVisible()
+  await page.getByPlaceholder('Judul, organisasi, atau lokasi').fill('backend')
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/id')
+  await page.getByRole('link', { name: 'Backend Engineering Intern' }).click()
+  await expect(page).toHaveURL(new RegExp(`/id/opportunity/${'a'.repeat(24)}$`))
+  await expect(page.getByRole('link', { name: /Buka halaman pendaftaran/ })).toBeVisible()
+  await expect(page.getByText(/^Magang ·/)).toBeVisible()
+  await page.getByRole('link', { name: 'English' }).click()
+  await expect(page).toHaveURL(new RegExp(`/opportunity/${'a'.repeat(24)}$`))
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.getByRole('link', { name: /Open application page/ })).toBeVisible()
+})
+
+test('links each page to its Indonesian version and back', async ({ page }) => {
+  await page.goto('/internships?region=international')
+  const indonesian = page.getByRole('link', { name: 'Indonesia', exact: true })
+  await expect(indonesian).toHaveAttribute('href', '/id/internships?region=international')
+  await indonesian.click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Magang' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Internasional' })).toHaveAttribute('aria-pressed', 'true')
+  expect((await page.goto('/id/no-such-page'))?.status()).toBe(404)
+  await expect(page.getByRole('heading', { name: 'Halaman tidak ditemukan' })).toBeVisible()
+})

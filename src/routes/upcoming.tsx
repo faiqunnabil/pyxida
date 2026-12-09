@@ -5,35 +5,45 @@ import { getOpenProgrammes } from '../catalog.functions'
 import { dateLabel } from '../components/catalog'
 import { nextOpenings, seasonalProgrammes } from '../programmes'
 import { sitePath } from '../site'
+import { pick, translate, useLocale } from '../i18n'
 
 export const Route = createFileRoute('/upcoming')({
   loader: () => getOpenProgrammes(),
-  head: () => ({
-    meta: [
-      { title: 'Upcoming programmes | Pyxida' },
-      {
-        name: 'description',
-        content:
-          'When LPDP, Beasiswa Indonesia Bangkit, Rekrutmen Bersama BUMN and MagangHub usually open, with reminders.',
-      },
-    ],
-  }),
+  head: ({ match }) => {
+    const t = (text: string) => translate(match.context.locale, text)
+    return {
+      meta: [
+        { title: `${t('Upcoming programmes')} | Pyxida` },
+        {
+          name: 'description',
+          content: t(
+            'When LPDP, Beasiswa Indonesia Bangkit, Rekrutmen Bersama BUMN and MagangHub usually open, with reminders.',
+          ),
+        },
+      ],
+    }
+  },
   component: Upcoming,
 })
 
 function Upcoming() {
   const open = Route.useLoaderData()
   const [now] = useState(() => new Date())
+  const locale = useLocale()
+  const t = (text: string) => translate(locale, text)
+  const day = (date: string) => dateLabel(`${date}T00:00:00+07:00`, false, locale)
   const programmes = seasonalProgrammes
     .map((programme) => ({ ...programme, next: nextOpenings(programme, now) }))
     .sort((left, right) => (left.next[0]?.date ?? '9999').localeCompare(right.next[0]?.date ?? '9999'))
   return (
     <main className="wrap detail upcoming" id="main" tabIndex={-1}>
-      <p className="label">Seasonal programmes</p>
-      <h1>Upcoming programmes</h1>
+      <p className="label">{t('Seasonal programmes')}</p>
+      <h1>{t('Upcoming programmes')}</h1>
       <p>
-        These national programmes open once or twice a year. The expected dates are estimates from past rounds, so
-        always confirm on the official site. <a href={sitePath('/upcoming.ics')}>Subscribe to every reminder</a>.
+        {t(
+          'These national programmes open once or twice a year. The expected dates are estimates from past rounds, so always confirm on the official site.',
+        )}{' '}
+        <a href={sitePath('/upcoming.ics')}>{t('Subscribe to every reminder')}</a>.
       </p>
       <ul className="programme-list">
         {programmes.map((programme) => {
@@ -41,46 +51,52 @@ function Upcoming() {
           return (
             <li key={programme.slug}>
               <section aria-labelledby={`${programme.slug}-title`}>
-                <h2 id={`${programme.slug}-title`}>{programme.name}</h2>
-                <p className="label">{programme.organizer}</p>
-                <p>{programme.summary}</p>
+                <h2 id={`${programme.slug}-title`}>{t(programme.name)}</h2>
+                <p className="label">{t(programme.organizer)}</p>
+                <p>{t(programme.summary)}</p>
                 {listing ? (
                   <p className="programme-open">
-                    Registration is open now:{' '}
+                    {t('Registration is open now:')}{' '}
                     <Link to="/opportunity/$id" params={{ id: listing.id }}>
                       {listing.title}
                     </Link>
                   </p>
                 ) : programme.next.length ? (
                   <p>
-                    Expected next:{' '}
+                    {t('Expected next:')}{' '}
                     {programme.next.map(({ round, date }, index) => (
                       <span key={round}>
                         {index > 0 && ', '}
-                        {programme.next.length > 1 && `${round} `}
-                        around <time dateTime={date}>{dateLabel(`${date}T00:00:00+07:00`)}</time>
+                        {programme.next.length > 1 && `${t(round)} `}
+                        {t('around')} <time dateTime={date}>{day(date)}</time>
                       </span>
                     ))}
                   </p>
                 ) : null}
-                <p className="programme-pattern">{programme.pattern}</p>
+                <p className="programme-pattern">{t(programme.pattern)}</p>
                 <details>
-                  <summary>Past rounds</summary>
+                  <summary>{t('Past rounds')}</summary>
                   <ul>
                     {programme.openings.map((opening) => (
                       <li key={opening.round}>
-                        {opening.round}:{' '}
+                        {t(opening.round)}:{' '}
                         {opening.opened ? (
                           <>
-                            <time dateTime={opening.opened}>{dateLabel(`${opening.opened}T00:00:00+07:00`)}</time>{' '}
-                            to{' '}
+                            <time dateTime={opening.opened}>{day(opening.opened)}</time> {t('to')}{' '}
                           </>
                         ) : (
-                          'until '
+                          `${t('until')} `
                         )}
-                        <time dateTime={opening.closed}>{dateLabel(`${opening.closed}T00:00:00+07:00`)}</time> (
+                        <time dateTime={opening.closed}>{day(opening.closed)}</time> (
                         <a href={opening.source} target="_blank" rel="noopener noreferrer">
-                          source<span className="sr-only"> for {opening.round} in a new tab</span>
+                          {t('source')}
+                          <span className="sr-only">
+                            {pick(
+                              locale,
+                              ` for ${opening.round} in a new tab`,
+                              ` untuk ${t(opening.round)} di tab baru`,
+                            )}
+                          </span>
                         </a>
                         )
                       </li>
@@ -94,7 +110,10 @@ function Upcoming() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Official site<span className="sr-only"> of {programme.name} in a new tab</span>
+                    {t('Official site')}
+                    <span className="sr-only">
+                      {pick(locale, ` of ${programme.name} in a new tab`, ` ${t(programme.name)} di tab baru`)}
+                    </span>
                   </a>
                   {programme.usual && (
                     <a
@@ -103,7 +122,10 @@ function Upcoming() {
                       download
                     >
                       <BellRing size={17} aria-hidden="true" />
-                      Remind me<span className="sr-only"> when {programme.name} opens</span>
+                      {t('Remind me')}
+                      <span className="sr-only">
+                        {pick(locale, ` when ${programme.name} opens`, ` saat ${t(programme.name)} dibuka`)}
+                      </span>
                     </a>
                   )}
                 </div>

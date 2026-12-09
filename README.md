@@ -27,6 +27,7 @@ Pyxida is an English-language catalogue of opportunities in software engineering
 - **Saved listings** kept in the browser, without an account, at `/saved`, with one calendar file for all their deadlines.
 - **Feeds:** RSS at `/feed.xml` and an iCalendar deadline feed at `/calendar.ics`. Both take the same filters as the catalogue (`category`, `q`, `region`, `field`, `mode`, `level`, `due`), so "Follow this search" works as an alert without an account.
 - **Ask Pyxida:** an assistant that answers questions through tool calls over the same search as the catalogue.
+- **Indonesian interface** under `/id/`, such as `/id/internships`, with a header link that switches the same page between English and Indonesian. Listing text stays as the organizer published it.
 - **Accessible by default:** follows the system light or dark setting with a header toggle that remembers your choice, respects reduced motion, and is checked against WCAG 2 AA in CI.
 
 ## Quick start
@@ -144,6 +145,7 @@ npm run test:e2e
 ```text
 src/routes/        pages: catalogue sections, listing, organization, verification, assistant, feeds
 src/components/    catalogue screen and result list
+src/i18n.ts        English and Indonesian interface text and the /id/ URL rewrite
 src/server/        crawler sources, verification, classification, AI calls, database access
 scripts/           crawl and source commands, migrations, unit tests
 registry/          Scrapling spider that builds the board registry (Python)

@@ -594,6 +594,14 @@ svg {
   font: inherit;
   text-decoration: underline;
 }
+.similar {
+  margin-top: 56px;
+}
+.report-link {
+  display: block;
+  margin-top: 14px;
+  font-size: 0.88rem;
+}
 .new-badge {
   display: inline-block;
   margin-left: 8px;

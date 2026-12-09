@@ -852,15 +852,74 @@ svg {
 .chat-turn .label {
   margin-bottom: 6px;
 }
-.chat-turn p:last-child,
-.chat-turn ul:last-child {
+.chat-assistant > :last-child,
+.chat-turn p:last-child {
   margin-bottom: 0;
 }
-.chat-turn ul {
-  padding-left: 1.2em;
+.chat-turn ul,
+.chat-turn ol {
+  padding-left: 1.4em;
+  margin-block: 0 12px;
 }
 .chat-turn li + li {
   margin-top: 6px;
+}
+.chat-turn li > ul,
+.chat-turn li > ol {
+  margin: 6px 0 0;
+}
+.chat-turn h3,
+.chat-turn h4 {
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 18px 0 8px;
+}
+.chat-turn h4 {
+  font-size: 1rem;
+}
+.chat-turn .label + h3,
+.chat-turn .label + h4 {
+  margin-top: 0;
+}
+.chat-turn code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--sand);
+  border-radius: 3px;
+  padding: 0.1em 0.3em;
+}
+.chat-turn pre {
+  overflow-x: auto;
+  background: var(--sand);
+  border-radius: 4px;
+  padding: 12px 14px;
+  margin-block: 0 12px;
+}
+.chat-turn pre code {
+  padding: 0;
+  background: none;
+}
+.chat-turn blockquote {
+  margin: 0 0 12px;
+  padding-left: 12px;
+  border-left: 3px solid var(--rule);
+  color: var(--muted);
+}
+.table-scroll {
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+.chat-turn table {
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.chat-turn th,
+.chat-turn td {
+  border: 1px solid var(--rule);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
 }
 .chat-suggestions p {
   color: var(--muted);

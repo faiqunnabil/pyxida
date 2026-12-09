@@ -26,7 +26,12 @@ export function discordConfig(env: Record<string, string | undefined> = process.
   const listings = read('DISCORD_WEBHOOK_URL')
   const alerts = read('DISCORD_ALERT_WEBHOOK_URL') ?? listings
   const origin = env.PUBLIC_URL?.trim().replace(/\/+$/, '')
-  return { listings, alerts, origin: origin && /^https?:\/\/[^/]+$/.test(origin) ? origin : undefined, invalid }
+  return {
+    listings,
+    alerts,
+    origin: origin && /^https?:\/\/[^/?#]+(?:\/[^?#]*)?$/.test(origin) ? origin : undefined,
+    invalid,
+  }
 }
 
 /** Posts for listings first seen in this crawl: ten embeds a message, then a count of the rest. */

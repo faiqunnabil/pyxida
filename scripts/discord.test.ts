@@ -46,6 +46,8 @@ test('reads only real Discord webhooks and a bare site origin from the environme
     invalid: ['DISCORD_WEBHOOK_URL', 'DISCORD_ALERT_WEBHOOK_URL'],
   })
   assert.equal(discordConfig({}).listings, undefined)
+  assert.equal(discordConfig({ PUBLIC_URL: 'https://example.com/pyxida/' }).origin, 'https://example.com/pyxida')
+  assert.equal(discordConfig({ PUBLIC_URL: 'https://example.com/?x=1' }).origin, undefined)
 })
 
 test('announces new listings ten to a message, links them on the site, and never pings anyone', () => {

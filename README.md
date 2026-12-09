@@ -45,17 +45,17 @@ Run one crawl by hand with `docker compose run --rm worker npm run crawl`. Logs 
 
 ## Configuration
 
-| Variable                    | Default                             | Purpose                                                                                            |
-| --------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`         | none, required                      | Password for the local database.                                                                   |
-| `PYXIDA_PORT`               | `3000`                              | Host port for the web server.                                                                      |
-| `CRAWL_INTERVAL_MINUTES`    | `180`                               | Wait between the end of one crawl and the start of the next.                                       |
-| `REGISTRY_INTERVAL_DAYS`    | `7`                                 | How often the board registry is rebuilt, from 1 to 30.                                             |
-| `OPENROUTER_API_KEY`        | empty                               | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only. |
-| `OPENROUTER_MODEL`          | `nvidia/nemotron-3.5-super-vl:free` | Any OpenRouter model with structured output and tool calling.                                      |
-| `PUBLIC_URL`                | empty                               | The site's public address, such as `https://pyxida.example`, used for links in Discord posts.      |
-| `DISCORD_WEBHOOK_URL`       | empty                               | A Discord channel webhook for [notifications](#discord-notifications). Keep it secret.             |
-| `DISCORD_ALERT_WEBHOOK_URL` | `DISCORD_WEBHOOK_URL`               | A separate webhook for source alerts, so a public channel only gets listings.                      |
+| Variable                    | Default                             | Purpose                                                                                                          |
+| --------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`         | none, required                      | Password for the local database.                                                                                 |
+| `PYXIDA_PORT`               | `3000`                              | Host port for the web server.                                                                                    |
+| `CRAWL_INTERVAL_MINUTES`    | `180`                               | Wait between the end of one crawl and the start of the next.                                                     |
+| `REGISTRY_INTERVAL_DAYS`    | `7`                                 | How often the board registry is rebuilt, from 1 to 30.                                                           |
+| `OPENROUTER_API_KEY`        | empty                               | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only.               |
+| `OPENROUTER_MODEL`          | `nvidia/nemotron-3.5-super-vl:free` | Any OpenRouter model with structured output and tool calling.                                                    |
+| `PUBLIC_URL`                | empty                               | The site's public address, path included, such as `https://example.com/pyxida`, used for links in Discord posts. |
+| `DISCORD_WEBHOOK_URL`       | empty                               | A Discord channel webhook for [notifications](#discord-notifications). Keep it secret.                           |
+| `DISCORD_ALERT_WEBHOOK_URL` | `DISCORD_WEBHOOK_URL`               | A separate webhook for source alerts, so a public channel only gets listings.                                    |
 
 ### Discord notifications
 

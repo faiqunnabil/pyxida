@@ -24,7 +24,7 @@ Pyxida is an English-language catalogue of opportunities in software engineering
 - **Organization pages** at `/company/<name>` with every open opportunity from one organization.
 - **Feeds:** RSS at `/feed.xml` and an iCalendar deadline feed at `/calendar.ics`, both filterable by `?category=`, plus a per-listing calendar file.
 - **Ask Pyxida:** an assistant that answers questions from the current catalogue through tool calls.
-- **Accessible by default:** follows the system light or dark setting, respects reduced motion, and is checked against WCAG 2 AA in CI.
+- **Accessible by default:** follows the system light or dark setting with a header toggle that remembers your choice, respects reduced motion, and is checked against WCAG 2 AA in CI.
 
 ## Quick start
 

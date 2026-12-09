@@ -31,6 +31,14 @@ export async function closeDatabase() {
   await connection?.end()
 }
 
+const opportunityJson = `jsonb_build_object(
+  'id', id, 'category', category, 'subtype', subtype, 'title', title, 'organization', organization,
+  'location', location, 'region', region, 'featured', featured, 'field', field, 'workMode', work_mode,
+  'openToIndonesia', open_to_indonesia, 'description', description,
+  'deadline', deadline, 'verifiedAt', verified_at, 'listingUrl', listing_url,
+  'applicationUrl', application_url, 'evidence', evidence, 'review', review, 'firstSeenAt', first_seen_at
+)`
+
 export async function readCatalog(): Promise<Catalog> {
   const empty = { items: [], sourceCount: 0, lastRun: null, available: false }
   if (!hasDatabaseConfig()) return empty
@@ -44,13 +52,7 @@ export async function readCatalog(): Promise<Catalog> {
           AND (category NOT IN ('internship', 'full-time', 'contract', 'conference') OR field IS NOT NULL)
         ORDER BY lower(title), lower(organization), lower(location), verified_at DESC, id
       )
-      SELECT COALESCE((SELECT jsonb_agg(jsonb_build_object(
-        'id', id, 'category', category, 'subtype', subtype, 'title', title, 'organization', organization,
-        'location', location, 'region', region, 'featured', featured, 'field', field, 'workMode', work_mode,
-        'openToIndonesia', open_to_indonesia, 'description', description,
-        'deadline', deadline, 'verifiedAt', verified_at, 'listingUrl', listing_url,
-        'applicationUrl', application_url, 'evidence', evidence, 'review', review, 'firstSeenAt', first_seen_at
-      ) ORDER BY verified_at DESC, title) FROM active), '[]'::jsonb) AS items,
+      SELECT COALESCE((SELECT jsonb_agg(${opportunityJson} ORDER BY verified_at DESC, title) FROM active), '[]'::jsonb) AS items,
       (SELECT count(DISTINCT source_key)::int FROM active) AS "sourceCount",
       (SELECT max(finished_at)::text FROM verification_runs WHERE sources_ok > 0) AS "lastRun"
     `)
@@ -234,6 +236,16 @@ export async function readVerificationOverview(): Promise<VerificationOverview> 
     console.error('PostgreSQL verification status:', error instanceof Error ? error.message : error)
   }
   return overview
+}
+
+/** Every stored listing from one source, so the worker can keep those it verified recently. */
+export async function readSourceOpportunities(sourceKey: string): Promise<Opportunity[]> {
+  const result = await database().query<{ items: Opportunity[] }>(
+    `SELECT COALESCE(jsonb_agg(${opportunityJson}), '[]'::jsonb) AS items
+     FROM opportunities LEFT JOIN opportunity_sightings USING (id) WHERE source_key = $1`,
+    [sourceKey],
+  )
+  return result.rows[0].items
 }
 
 export async function replaceSource(client: PoolClient, sourceKey: string, items: Opportunity[]) {

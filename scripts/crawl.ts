@@ -8,6 +8,7 @@ import {
   listDiscoveredSources,
   llmCache,
   pruneLlmCache,
+  readSourceOpportunities,
   recordDiscoveryRun,
   replaceSource,
   saveDiscoveredSources,
@@ -20,7 +21,7 @@ import { llmConfig } from '../src/server/llm'
 import { programSources } from '../src/server/programs'
 import { review } from '../src/server/review'
 import { discoverSources } from '../src/server/source-discovery'
-import { verifyCandidate } from '../src/server/verify'
+import { opportunityId, recentlyVerified, verifyCandidate } from '../src/server/verify'
 import type { Opportunity } from '../src/opportunity'
 
 const discoveryIntervalMs = 7 * 86_400_000
@@ -76,12 +77,20 @@ async function crawl() {
         sources.slice(start, start + 4).map(async (source) => {
           const rejected: Record<string, number> = {}
           const began = performance.now()
+          let reused = 0
           try {
             const candidates = await source.discover(crawler)
+            const known = new Map((await readSourceOpportunities(source.key)).map((item) => [item.id, item]))
             const verified: Opportunity[] = []
             for (let index = 0; index < candidates.length; index += 6) {
               await Promise.all(
                 candidates.slice(index, index + 6).map(async (candidate) => {
+                  const previous = known.get(opportunityId(candidate.key))
+                  if (previous && recentlyVerified(previous)) {
+                    verified.push(previous)
+                    reused += 1
+                    return
+                  }
                   try {
                     const { opportunity, text } = await verifyCandidate(candidate, crawler)
                     verified.push(
@@ -99,6 +108,7 @@ async function crawl() {
               status: 'ok' as const,
               discovered: candidates.length,
               verified,
+              reused,
               rejected,
               error: undefined,
               durationMs: Math.round(performance.now() - began),
@@ -109,6 +119,7 @@ async function crawl() {
               status: 'unavailable' as const,
               discovered: 0,
               verified: [],
+              reused,
               rejected,
               error:
                 error instanceof CrawlError

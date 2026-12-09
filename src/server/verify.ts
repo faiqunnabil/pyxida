@@ -89,6 +89,17 @@ export function field(record: Record<string, unknown>, name: string) {
   return typeof value === 'string' ? words(value) : ''
 }
 
+export const opportunityId = (key: string) => createHash('sha256').update(key).digest('hex').slice(0, 24)
+
+/**
+ * Whether a listing verified earlier can be republished without fetching its pages again.
+ * Each listing gets its own window of 6 to 12 hours, so re-checks spread across crawls and finish well inside the 24-hour expiry.
+ */
+export function recentlyVerified(item: Pick<Opportunity, 'id' | 'verifiedAt' | 'deadline'>, now = Date.now()) {
+  const window = 6 * 3_600_000 + (Number.parseInt(item.id.slice(0, 6), 16) % 360) * 60_000
+  return now - Date.parse(item.verifiedAt) < window && (!item.deadline || Date.parse(item.deadline) > now)
+}
+
 export async function verify(candidate: Candidate, crawler: Crawler, now = new Date()) {
   return (await verifyCandidate(candidate, crawler, now)).opportunity
 }
@@ -137,7 +148,7 @@ export async function verifyCandidate(
   }
 
   const opportunity: Opportunity = {
-    id: createHash('sha256').update(candidate.key).digest('hex').slice(0, 24),
+    id: opportunityId(candidate.key),
     title: candidate.title,
     organization: candidate.organization,
     category: candidate.category,

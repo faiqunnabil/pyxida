@@ -17,10 +17,10 @@ Pyxida is an English-language catalogue of opportunities in software engineering
 ## Features
 
 - **Ten categories:** internships, full-time and contract jobs, conferences, student exchanges, scholarships, fellowships, workshops, competitions, and other calls such as research funding.
-- **1,300+ job boards:** 33 curated employers plus a registry of Greenhouse, Lever, Ashby, and Kalibrr boards that rebuilds itself every week.
+- **1,400+ job boards:** 33 curated employers plus a registry of Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, and Kalibrr boards that rebuilds itself every week.
 - **Evidence on every listing:** the source, the official listing, the application page, and the deadline check, each linked.
 - **Search** that ranks title matches first, accepts words in any order, tolerates small typos, and supports `"exact phrases"`, `-exclusions`, and `or`.
-- **Filters:** Indonesia or international, field, deadline window, and work mode, with "New" badges for listings first seen in the last 48 hours and "Closes in N days" badges for the last three days. Search and filters live in the URL, so any view can be shared or bookmarked.
+- **Filters:** Indonesia or international, field, deadline window, and work mode including "Remote, open to Indonesia", with "New" badges for listings first seen in the last 48 hours and "Closes in N days" badges for the last three days. Search and filters live in the URL, so any view can be shared or bookmarked.
 - **Organization pages** at `/company/<name>` with every open opportunity from one organization.
 - **Upcoming programmes** at `/upcoming`: when LPDP, Beasiswa Indonesia Bangkit, Rekrutmen Bersama BUMN, and MagangHub usually open, each past round linked to its source, with calendar reminders a week before the expected date.
 - **Listing pages** with similar opportunities, link previews for chat apps and social sites, and a link to report a wrong listing as a GitHub issue.
@@ -56,7 +56,7 @@ Run one crawl by hand with `docker compose run --rm worker npm run crawl`. Logs 
 
 ## How verification works
 
-The worker prefers official job-board APIs and uses targeted HTML adapters for institution pages. API listings publish the employer's own fields. HTML adapters need corroboration from a separate official or reviewed page. Every listing must have a supported field, a verifiable employment type, a reachable application path on the organizer's domain or an official form host, and a deadline that has not passed. A listing disappears once it expires or goes 24 hours without being verified again. Unknown work mode stays unclassified instead of being guessed from a city name.
+The worker prefers official job-board APIs and uses targeted HTML adapters for institution pages. API listings publish the employer's own fields. HTML adapters need corroboration from a separate official or reviewed page. Every listing must have a supported field, a verifiable employment type, a reachable application path on the organizer's domain or an official form host, and a deadline that has not passed. A listing disappears once it expires or goes 24 hours without being verified again. Unknown work mode stays unclassified instead of being guessed from a city name. A remote role counts as open to Indonesia only when its location is generic (remote, worldwide, APAC, Asia) and its text names Indonesia or hires worldwide or in Asia without a residency, work-permit, or "US only" rule; anything unclear counts as not open.
 
 The crawler follows `robots.txt` and crawl delays, keeps a minimum gap between requests to each host, only connects to public addresses, and checks every DNS answer at connect time. A PostgreSQL advisory lock keeps two workers from replacing the catalogue at once. The [verification page](http://localhost:3000/verification) shows the latest run, its duration, the slowest sources, and sources that published nothing recently.
 
@@ -79,7 +79,7 @@ National programmes open once or twice a year, so they appear only while registr
 
 ### Board registry
 
-A [Scrapling](https://github.com/D4Vinci/Scrapling) spider in `registry/` lists public job boards that currently publish at least one role in a supported field. It reads the open internship and new-grad lists from SimplifyJobs, vanshb03, speedyapply, and hiring-without-whiteboards, checks every Greenhouse, Lever, and Ashby board they link, and finds Indonesian employers through Kalibrr's job search. It identifies itself as `PyxidaBot` and does not impersonate a browser.
+A [Scrapling](https://github.com/D4Vinci/Scrapling) spider in `registry/` lists public job boards that currently publish at least one role in a supported field. It reads the open internship and new-grad lists from SimplifyJobs, vanshb03, speedyapply, and hiring-without-whiteboards, checks every Greenhouse, Lever, Ashby, Workable, Recruitee, and Teamtailor board they link, and finds Indonesian employers through the job searches of Kalibrr and Workable. Workable's search does not name an employer's board, so the spider tries the employer's domain and name as the account and keeps one only when Workable gives it the same company name. It identifies itself as `PyxidaBot` and does not impersonate a browser.
 
 In Compose, the `registry` service rebuilds the list on launch and every `REGISTRY_INTERVAL_DAYS` days into a shared volume, and the worker reads the latest copy at the start of each crawl. A rebuild that finds fewer than half the boards already listed is discarded. Until the first rebuild finishes, the worker uses the copy bundled in `src/server/boards.json`. To refresh that copy by hand, with Python 3.12 and [uv](https://docs.astral.sh/uv/):
 

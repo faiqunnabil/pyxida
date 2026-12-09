@@ -137,6 +137,8 @@ export type Opportunity = {
   featured: boolean
   field: Field | null
   workMode: WorkMode | null
+  /** A role based in Indonesia, or a remote role that accepts candidates living there. */
+  openToIndonesia: boolean
   description: string
   deadline: string | null
   verifiedAt: string
@@ -150,7 +152,10 @@ export type Opportunity = {
 export type Catalog = { items: Opportunity[]; sourceCount: number; lastRun: string | null; available: boolean }
 
 /** A catalogue entry without the evidence and links that only the listing page shows. */
-export type Listing = Omit<Opportunity, 'evidence' | 'review' | 'listingUrl' | 'applicationUrl' | 'verifiedAt'>
+export type Listing = Omit<
+  Opportunity,
+  'evidence' | 'review' | 'listingUrl' | 'applicationUrl' | 'verifiedAt' | 'openToIndonesia'
+>
 
 export const toListing = ({
   evidence: _evidence,
@@ -158,6 +163,7 @@ export const toListing = ({
   listingUrl: _listingUrl,
   applicationUrl: _applicationUrl,
   verifiedAt: _verifiedAt,
+  openToIndonesia: _openToIndonesia,
   ...listing
 }: Opportunity): Listing => listing
 

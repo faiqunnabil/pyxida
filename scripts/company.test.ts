@@ -17,6 +17,7 @@ test('catalogue listings leave out evidence and links shown only on the listing 
     organization: 'Acme',
     location: 'Jakarta',
     region: 'indonesia',
+    openToIndonesia: true,
     featured: false,
     field: 'software',
     workMode: null,

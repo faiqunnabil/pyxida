@@ -11,6 +11,7 @@ import logging
 import os
 import sys
 import time
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 from scrapling.fetchers import FetcherSession
@@ -23,7 +24,12 @@ from boards import (
     extract_listings,
     kalibrr_companies,
     kalibrr_search_url,
+    same_company,
     summarise,
+    teamtailor_feed,
+    workable_companies,
+    workable_search_url,
+    workable_slugs,
 )
 
 HERE = Path(__file__).parent
@@ -31,6 +37,7 @@ DEFAULT_OUTPUT = HERE.parent / "src" / "server" / "boards.json"
 USER_AGENT = "PyxidaBot/0.1 (+https://github.com/faiqunnabil/pyxida)"
 RAW = "https://raw.githubusercontent.com"
 MAX_KALIBRR_RESULTS = 1000
+MAX_WORKABLE_PAGES = 100
 MIN_KEPT_SHARE = 0.5
 SEEDS = [
     f"{RAW}/SimplifyJobs/Summer2026-Internships/dev/.github/scripts/listings.json",
@@ -62,6 +69,7 @@ class BoardSpider(Spider):
             yield Request(url, callback=self.parse)
         for text in KALIBRR_QUERIES:
             yield Request(kalibrr_search_url(text), callback=self.parse_kalibrr, meta={"text": text, "offset": 0})
+        yield Request(workable_search_url(), callback=self.parse_workable_search, meta={"page": 1})
 
     async def parse(self, response: Response):
         if response.status != 200:
@@ -77,8 +85,10 @@ class BoardSpider(Spider):
             return
         ats, slug, company = response.meta["board"]
         try:
-            payload = json.loads(response.body)
-        except ValueError:
+            payload = (
+                teamtailor_feed(response.body.decode("utf8")) if ats == "teamtailor" else json.loads(response.body)
+            )
+        except (ValueError, ElementTree.ParseError):
             return
         entry = summarise(ats, slug, company, payload)
         if entry:
@@ -98,6 +108,39 @@ class BoardSpider(Spider):
                     callback=self.parse_kalibrr,
                     meta={**response.meta, "offset": offset},
                 )
+
+    async def parse_workable_search(self, response: Response):
+        if response.status != 200:
+            return
+        payload = json.loads(response.body)
+        for company, website in workable_companies(payload).items():
+            for slug in workable_slugs(company, website):
+                yield Request(
+                    board_url("workable", slug),
+                    callback=self.parse_workable_account,
+                    meta={"board": ("workable", slug, company)},
+                )
+        token = payload.get("nextPageToken")
+        if token and response.meta["page"] < MAX_WORKABLE_PAGES:
+            yield Request(
+                workable_search_url(token),
+                callback=self.parse_workable_search,
+                meta={"page": response.meta["page"] + 1},
+            )
+
+    async def parse_workable_account(self, response: Response):
+        """A guessed account counts only when Workable names it after the employer the search listed."""
+        if response.status != 200:
+            return
+        _, slug, company = response.meta["board"]
+        try:
+            payload = json.loads(response.body)
+        except ValueError:
+            return
+        if isinstance(payload, dict) and same_company(str(payload.get("name", "")), company):
+            entry = summarise("workable", slug, company, payload)
+            if entry:
+                yield entry
 
     async def is_blocked(self, response: Response) -> bool:
         return response.status == 429 or response.status >= 500

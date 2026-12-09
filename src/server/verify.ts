@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { load } from 'cheerio'
 import { evidenceLabel, isJobCategory } from '../opportunity'
 import type { Category, Field, Opportunity, Region, WorkMode } from '../opportunity'
+import { remoteOpenToIndonesia } from './classification'
 import { allowedUrl, CrawlError } from './http'
 import { excerpt, normalized, words } from './text'
 import type { Crawler, Page, UrlRule } from './http'
@@ -48,7 +49,9 @@ const suspect =
 export function htmlContent(page: Page) {
   const $ = load(page.body.replace(/<\/(?:p|h[1-6]|div|li|td|th|section|article|a)\s*>|<br\s*\/?\s*>/gi, '$& '))
   $('script, style, template, noscript, del, s, strike').remove()
-  const content = $('main, [role=main], #content').first()
+  const content = $('main, [role=main], #content')
+    .filter((_, element) => Boolean($(element).text().trim()))
+    .first()
   const visible = content.length ? content : $('body')
   return {
     text: words(visible.prop('innerText') ?? ''),
@@ -144,6 +147,9 @@ export async function verifyCandidate(
     featured: candidate.featured,
     field: candidate.field,
     workMode: candidate.workMode,
+    openToIndonesia:
+      candidate.region === 'indonesia' ||
+      (candidate.workMode === 'remote' && remoteOpenToIndonesia(candidate.location, proof.text)),
     description: candidate.description || excerpt(proof.text),
     deadline: proof.deadline,
     verifiedAt: now.toISOString(),

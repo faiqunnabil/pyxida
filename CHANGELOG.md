@@ -6,6 +6,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- `BASE_PATH` to serve the site under a path such as `/pyxida/`, `PUBLIC_URL` for absolute feed links, an nginx snippet, and `deploy/deploy.sh` to ship a commit to a Docker host.
 - An upcoming programmes page for seasonal national programmes, with sourced past rounds, expected next openings, and iCalendar reminders at `/upcoming.ics`.
 - Workable, Recruitee, and Teamtailor boards in the job-board registry and the worker, and Indonesian employers found through Workable's job search.
 - A "Remote, open to Indonesia" work arrangement filter for remote roles that hire worldwide or in Asia without residency or work-permit rules.

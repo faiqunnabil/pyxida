@@ -45,14 +45,24 @@ Run one crawl by hand with `docker compose run --rm worker npm run crawl`. Logs 
 
 ## Configuration
 
-| Variable                 | Default                             | Purpose                                                                                            |
-| ------------------------ | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`      | none, required                      | Password for the local database.                                                                   |
-| `PYXIDA_PORT`            | `3000`                              | Host port for the web server.                                                                      |
-| `CRAWL_INTERVAL_MINUTES` | `180`                               | Wait between the end of one crawl and the start of the next.                                       |
-| `REGISTRY_INTERVAL_DAYS` | `7`                                 | How often the board registry is rebuilt, from 1 to 30.                                             |
-| `OPENROUTER_API_KEY`     | empty                               | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only. |
-| `OPENROUTER_MODEL`       | `nvidia/nemotron-3.5-super-vl:free` | Any OpenRouter model with structured output and tool calling.                                      |
+| Variable                 | Default                             | Purpose                                                                                               |
+| ------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`      | none, required                      | Password for the local database.                                                                      |
+| `PYXIDA_PORT`            | `3000`                              | Host port for the web server.                                                                         |
+| `CRAWL_INTERVAL_MINUTES` | `180`                               | Wait between the end of one crawl and the start of the next.                                          |
+| `REGISTRY_INTERVAL_DAYS` | `7`                                 | How often the board registry is rebuilt, from 1 to 30.                                                |
+| `OPENROUTER_API_KEY`     | empty                               | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only.    |
+| `OPENROUTER_MODEL`       | `nvidia/nemotron-3.5-super-vl:free` | Any OpenRouter model with structured output and tool calling.                                         |
+| `BASE_PATH`              | `/`                                 | Build-time path to serve the site under, such as `/pyxida/`. Rebuild the web image after changing it. |
+| `PUBLIC_URL`             | empty                               | The site's public address, path included, such as `https://example.com/pyxida`. Feeds link to it.     |
+
+## Deployment
+
+The Compose stack runs on any host with Docker, the Compose plugin, and buildx. The web server listens on `127.0.0.1:${PYXIDA_PORT}`, so put a reverse proxy in front of it.
+
+1. On the server, create the deploy folder (default `~/pyxida`) and a `.env` from `.env.example` with a strong `POSTGRES_PASSWORD`. To serve under a path, set `BASE_PATH=/pyxida/` and `PUBLIC_URL=https://example.com/pyxida`.
+2. From a checkout, copy a commit and rebuild: `DEPLOY_HOST=user@host DEPLOY_PORT=22 sh deploy/deploy.sh main`. The script sends the tracked files only, keeps the server's `.env`, and runs `docker compose up -d --build`.
+3. For nginx, copy [`deploy/nginx-pyxida.conf`](deploy/nginx-pyxida.conf) to `/etc/nginx/snippets/pyxida.conf`, add `include /etc/nginx/snippets/pyxida.conf;` to the site's `server` block, then run `sudo nginx -t && sudo systemctl reload nginx`. The snippet assumes TLS ends at a proxy in front of nginx and passes its `X-Forwarded-Proto` on.
 
 ## How verification works
 

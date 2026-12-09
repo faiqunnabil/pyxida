@@ -24,6 +24,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 10
+    mem_limit: 512m
     restart: unless-stopped
   migrate:
     build:
@@ -31,6 +32,7 @@ services:
       target: worker
     environment: *database-env
     command: [npm, run, 'db:migrate']
+    mem_limit: 256m
     depends_on:
       db:
         condition: service_healthy
@@ -51,6 +53,7 @@ services:
       migrate:
         condition: service_completed_successfully
     init: true
+    mem_limit: 1g
     restart: unless-stopped
     stop_grace_period: 45s
   registry:
@@ -60,6 +63,7 @@ services:
     volumes:
       - board-registry:/registry
     init: true
+    mem_limit: 768m
     restart: unless-stopped
   web:
     build:
@@ -90,6 +94,7 @@ services:
       timeout: 5s
       retries: 5
     init: true
+    mem_limit: 512m
     restart: unless-stopped
 volumes:
   catalog-db:

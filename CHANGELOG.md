@@ -6,6 +6,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- An Indonesian interface under `/id/`, with a language link in the header that opens the same page in the other language. Dates follow the Indonesian format and the assistant suggests questions in Indonesian.
 - `BASE_PATH` to serve the site under a path such as `/pyxida/`, `PUBLIC_URL` for absolute feed links, an nginx snippet, and `deploy/deploy.sh` to ship a commit to a Docker host.
 - Discord notifications: new listings after each crawl, and alerts when a source fails two crawls in a row or works again, with `npm run discord:test` to check the webhook.
 - Mobile development, UI/UX design, and product and project management fields, with the registry and Kalibrr searching for those roles.

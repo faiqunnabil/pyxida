@@ -167,6 +167,7 @@ const indonesian: Record<string, string> = {
   'Any arrangement': 'Semua sistem kerja',
   'Any experience': 'Semua pengalaman',
   'Reset filters': 'Reset filter',
+  'Built and maintained by': 'Dibangun dan dikelola oleh',
   'Remote, open to Indonesia': 'Remote, terbuka untuk Indonesia',
   'Check each role for country or time zone restrictions.':
     'Periksa batasan negara atau zona waktu di setiap lowongan.',

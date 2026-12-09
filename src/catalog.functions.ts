@@ -18,6 +18,20 @@ export const getOpportunity = createServerFn({ method: 'GET' })
     return (await readCatalog()).items.find((item) => item.id === data.id) ?? null
   })
 
+export const getOpenProgrammes = createServerFn({ method: 'GET' }).handler(async () => {
+  const [{ searchListings }, { seasonalProgrammes }] = await Promise.all([
+    import('./server/db'),
+    import('./programmes'),
+  ])
+  const open = await Promise.all(
+    seasonalProgrammes.map(async ({ slug, query }) => {
+      const [listing] = (await searchListings({ q: query, limit: 1 })).items
+      return [slug, listing ? { id: listing.id, title: listing.title } : null] as const
+    }),
+  )
+  return Object.fromEntries(open)
+})
+
 export const getCompany = createServerFn({ method: 'GET' })
   .validator(z.object({ slug: z.string().regex(/^[a-z0-9-]{1,100}$/) }))
   .handler(async ({ data }) => {

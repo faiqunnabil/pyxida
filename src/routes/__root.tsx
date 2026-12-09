@@ -101,6 +101,9 @@ function Root() {
               <Link className="method-link" to="/assistant">
                 Ask Pyxida
               </Link>
+              <Link className="method-link" to="/upcoming">
+                Upcoming
+              </Link>
               <Link className="method-link" to="/verification">
                 Sources and verification
               </Link>
@@ -114,6 +117,9 @@ function Root() {
                 <CategoryLinks mobile />
                 <Link to="/assistant" onClick={closeOnCurrentLink} onKeyDown={closeOnEscape}>
                   Ask Pyxida
+                </Link>
+                <Link to="/upcoming" onClick={closeOnCurrentLink} onKeyDown={closeOnEscape}>
+                  Upcoming programmes
                 </Link>
                 <Link to="/verification" onClick={closeOnCurrentLink} onKeyDown={closeOnEscape}>
                   Sources and verification

@@ -6,7 +6,13 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
-- A job-board registry of 1,289 public Greenhouse, Lever, Ashby, and Kalibrr company boards, built by a Scrapling spider in `registry/`, with Indonesian employers crawled first.
+- Organization pages at `/company/<name>` listing every open opportunity from that organization, linked from each listing.
+- Dark mode that follows the system setting, and short page and list transitions that stop when reduced motion is requested.
+- Playwright end-to-end tests in desktop and mobile Chromium, with axe WCAG 2 AA checks in light and dark mode, run in CI against a seeded database.
+- Crawl duration and the five slowest sources of the latest crawl on the verification page.
+- Official pages for the Kemdiktisaintek internship programme, the BUMN joint recruitment, and Bangkit.
+- Programmer, mobile developer, QA, tester, and system administrator roles in the software and cloud fields.
+- A job-board registry of 1,297 public Greenhouse, Lever, Ashby, and Kalibrr company boards, built by a Scrapling spider in `registry/`, with Indonesian employers crawled first.
 - A Compose `registry` service that rebuilds the board registry every `REGISTRY_INTERVAL_DAYS` days into a shared volume the worker reads on each crawl.
 - RSS feeds and iCalendar deadline feeds for the whole catalogue or one category, and an "Add deadline to calendar" button on each listing.
 - A "New" badge for listings first seen in the last 48 hours, a "Newest first" sort, and a deadline filter for the next 7 or 30 days.
@@ -30,6 +36,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Changed
 
+- Listing pages fetch only their own listing from the server instead of the whole catalogue.
 - Default to the free `nvidia/nemotron-3.5-super-vl:free` model, pace requests to the free-tier limits, and use it only for jobs without a stated employment type.
 - Contract Jobs show the work arrangement filter.
 - Use English throughout the catalogue and keep redirects for the previous page URLs.

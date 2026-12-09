@@ -17,11 +17,22 @@ Open [Pyxida on localhost](http://localhost:3000). Set `PYXIDA_PORT` in `.env` t
 
 Check a crawl manually with `docker compose run --rm worker npm run crawl`. Logs show source status, counts, and rejection reasons. Published opportunities appear only after a source is reachable and the worker has validated the listing and its official application path. On-site, remote, and hybrid sections use explicit source information. A remote role may restrict applicants by country or time zone.
 
-Follow new listings in a feed reader at `/feed.xml`, or subscribe to deadlines in a calendar app at `/calendar.ics`. Both accept `?category=` with a category such as `internship` or `scholarship`, and each listing page offers its own deadline as an `.ics` file. Listings first seen in the last 48 hours carry a "New" badge.
+Follow new listings in a feed reader at `/feed.xml`, or subscribe to deadlines in a calendar app at `/calendar.ics`. Both accept `?category=` with a category such as `internship` or `scholarship`, and each listing page offers its own deadline as an `.ics` file. Listings first seen in the last 48 hours carry a "New" badge. Each organization has a page at `/company/<name>` that lists all of its open opportunities. The interface follows the system light or dark setting, and its short transitions are turned off when the system asks for reduced motion.
 
 ## Development
 
 Use Node.js 24 and run `npm ci`, then `npm run check` for lint, formatting, type checks, and tests. Manage sources found by AI search with `npm run sources -- list pending`, `npm run sources -- approve <url>`, `npm run sources -- reject <url>`, or run a search now with `npm run sources -- discover`. `npm run build` prepares the standalone web server. Enable the repository's local pre-commit hook with `git config core.hooksPath .githooks`. Run `npm audit` from the project directory to check advisories against the lockfile.
+
+End-to-end tests run Playwright in desktop and mobile Chromium against a built server and a dedicated database seeded with fixtures. They cover search, listing details, organization pages, and an axe WCAG 2 AA scan in light and dark mode. The seed refuses any database whose name does not end in `_e2e`.
+
+```powershell
+npx playwright install chromium-headless-shell
+$env:PGDATABASE = 'pyxida_e2e'
+npx tsx scripts/migrate.ts
+npm run e2e:seed
+npm run build
+npm run test:e2e
+```
 
 ## Architecture
 
@@ -33,9 +44,11 @@ The worker revisits official programme directories to find new editions. It foll
 
 Other Opportunities includes research calls from Universitas Andalas and Universitas Hasanuddin. The worker follows official announcements. Some calls require an institutional affiliation or an account with the provider.
 
+National programmes are watched on their official pages: MagangHub, the Kemdiktisaintek internship programme, the BUMN joint recruitment, and Bangkit. They open once or twice a year, so they appear only while registration is open. Glints, JobStreet, and Karir.com are not crawled because their `robots.txt` disallows job search or listing pages.
+
 Competitions tracks Techcomfest Web Application, Tech League Software Development, Makassar Hackathon, the ICPC Indonesia National Contest, and UGM’s National Networking Competition. The worker checks each organizer’s published registration window and signup route. The Makassar adapter reads the public event schedule embedded in the site’s JavaScript asset as text.
 
-Structured feeds add Indonesian roles from Kalibrr, open capture-the-flag contests from CTFtime, and conference calls for papers from the confs.tech dataset. Job boards cover 33 curated employers plus 1,281 more from the board registry: Greenhouse, Lever, and Ashby boards worldwide and Indonesian employers' Kalibrr pages. SmartRecruiters and Amazon were dropped because `robots.txt` disallows crawling their API or application sign-in pages. Within each board's cap, jobs with a stated employment type come first, so the AI quota is spent only on the remainder. Registry boards are capped at five jobs each and crawled with Indonesian boards first, so one crawl stays polite to each host.
+Structured feeds add Indonesian roles from Kalibrr, open capture-the-flag contests from CTFtime, and conference calls for papers from the confs.tech dataset. Job boards cover 33 curated employers plus 1,289 more from the board registry: Greenhouse, Lever, and Ashby boards worldwide and Indonesian employers' Kalibrr pages. SmartRecruiters and Amazon were dropped because `robots.txt` disallows crawling their API or application sign-in pages. Within each board's cap, jobs with a stated employment type come first, so the AI quota is spent only on the remainder. Registry boards are capped at five jobs each and crawled with Indonesian boards first, so one crawl stays polite to each host.
 
 ### Board registry
 

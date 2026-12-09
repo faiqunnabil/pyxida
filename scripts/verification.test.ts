@@ -5,7 +5,7 @@ import { classifyEmployment, classifyField, classifyWorkMode } from '../src/serv
 import type { Crawler, Page } from '../src/server/http'
 import { deadlineFrom } from '../src/server/programs'
 import { excerpt } from '../src/server/text'
-import { verify } from '../src/server/verify'
+import { htmlContent, verify } from '../src/server/verify'
 import type { Candidate } from '../src/server/verify'
 
 const title = 'Software Engineering Internship'
@@ -228,4 +228,15 @@ test('rejects IP literals and non-public resolved addresses', () => {
   ])
     assert.equal(isPublicAddress(address), false, address)
   for (const address of ['104.16.0.1', '2606:4700::1']) assert.equal(isPublicAddress(address), true, address)
+})
+
+test('page text skips an empty skip-link target and reads the main content', () => {
+  const page = {
+    url: new URL('https://acme.recruitee.com/o/backend'),
+    body: '<body><div id="content"></div><main><h1>Backend Developer</h1><p>Build payment services.</p></main></body>',
+  } as Page
+  assert.deepEqual(htmlContent(page), {
+    heading: 'Backend Developer',
+    text: 'Backend Developer Build payment services.',
+  })
 })

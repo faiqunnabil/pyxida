@@ -17,7 +17,7 @@ Pyxida is an English-language catalogue of opportunities in software engineering
 ## Features
 
 - **Ten categories:** internships, full-time and contract jobs, conferences, student exchanges, scholarships, fellowships, workshops, competitions, and other calls such as research funding.
-- **1,300+ job boards:** 33 curated employers plus a registry of Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, and Kalibrr boards that rebuilds itself every week.
+- **1,400+ job boards:** 33 curated employers plus a registry of Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, and Kalibrr boards that rebuilds itself every week.
 - **Evidence on every listing:** the source, the official listing, the application page, and the deadline check, each linked.
 - **Search** that ranks title matches first, accepts words in any order, tolerates small typos, and supports `"exact phrases"`, `-exclusions`, and `or`.
 - **Filters:** Indonesia or international, field, deadline window, work mode including "Remote, open to Indonesia", and a "New" badge for listings first seen in the last 48 hours. Search and filters live in the URL, so any view can be shared or bookmarked.

@@ -149,12 +149,45 @@ export type Opportunity = {
 
 export type Catalog = { items: Opportunity[]; sourceCount: number; lastRun: string | null; available: boolean }
 
+/** A catalogue entry without the evidence and links that only the listing page shows. */
+export type Listing = Omit<Opportunity, 'evidence' | 'review' | 'listingUrl' | 'applicationUrl' | 'verifiedAt'>
+
+export type ListingCatalog = Omit<Catalog, 'items'> & { items: Listing[] }
+
+export const toListing = ({
+  evidence: _evidence,
+  review: _review,
+  listingUrl: _listingUrl,
+  applicationUrl: _applicationUrl,
+  verifiedAt: _verifiedAt,
+  ...listing
+}: Opportunity): Listing => listing
+
 export type VerificationOverview = {
   intervalMinutes: number
-  lastRun: { finishedAt: string; checked: number; responded: number; discovered: number; verified: number } | null
+  lastRun: {
+    finishedAt: string
+    checked: number
+    responded: number
+    discovered: number
+    verified: number
+    durationMinutes: number | null
+    slowestSources: { source: string; seconds: number }[]
+  } | null
   quietSources: { source: string; runs: number; reason: string | null }[]
 }
 
 export function isJobCategory(category: Category) {
   return category === 'internship' || category === 'full-time' || category === 'contract'
+}
+
+/** URL slug for an organization's page: lowercase ASCII words joined by hyphens. */
+export function companySlug(name: string) {
+  return name
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 100)
 }

@@ -2,5 +2,5 @@
   "semi": false,
   "singleQuote": true,
   "printWidth": 120,
-  "ignorePatterns": ["src/routeTree.gen.ts", "package-lock.json"]
+  "ignorePatterns": ["src/routeTree.gen.ts", "package-lock.json", "src/server/boards.json"]
 }

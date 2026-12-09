@@ -1,8 +1,17 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import { CalendarDays, ChevronDown, MapPin, Rss, Search, ShieldCheck, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { categoryInfo, fieldInfo, fields, isNew, regionInfo, workModeInfo, workModes } from '../opportunity'
-import type { Catalog, Category, Field, Opportunity, Region, WorkMode } from '../opportunity'
+import {
+  categoryInfo,
+  companySlug,
+  fieldInfo,
+  fields,
+  isNew,
+  regionInfo,
+  workModeInfo,
+  workModes,
+} from '../opportunity'
+import type { Category, Field, Listing, ListingCatalog, Region, WorkMode } from '../opportunity'
 
 const pageSize = 15
 const deadlineWindows = { any: 'Any deadline', '7': 'Closing within 7 days', '30': 'Closing within 30 days' }
@@ -16,7 +25,7 @@ export function dateLabel(value: string, withTime = false) {
   }).format(new Date(value))
 }
 
-function Deadline({ item }: { item: Opportunity }) {
+function Deadline({ item }: { item: Listing }) {
   return (
     <span className="deadline">
       <CalendarDays size={15} aria-hidden="true" />
@@ -25,7 +34,45 @@ function Deadline({ item }: { item: Opportunity }) {
   )
 }
 
-function Featured({ items, category }: { items: Opportunity[]; category?: Category }) {
+export function ResultItem({ item, now }: { item: Listing; now: number }) {
+  return (
+    <li>
+      <span className="category-marker" aria-hidden="true">
+        {item.organization
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((word) => word[0])
+          .join('')
+          .toUpperCase()}
+      </span>
+      <div className="result-copy">
+        <p>
+          <Link to="/company/$slug" params={{ slug: companySlug(item.organization) }}>
+            {item.organization}
+          </Link>{' '}
+          <span>·</span> {item.subtype}
+          {item.field ? ` · ${fieldInfo[item.field]}` : ''}
+        </p>
+        <h3>
+          <Link to="/opportunity/$id" params={{ id: item.id }}>
+            {item.title}
+          </Link>
+          {isNew(item, now) && <span className="new-badge">New</span>}
+        </h3>
+      </div>
+      <div className="result-meta">
+        <span>
+          <MapPin size={15} aria-hidden="true" />
+          {item.location}
+          {item.workMode ? ` · ${workModeInfo[item.workMode].name}` : ''}
+        </span>
+        <Deadline item={item} />
+      </div>
+    </li>
+  )
+}
+
+function Featured({ items, category }: { items: Listing[]; category?: Category }) {
   const featured = items.filter((item) => item.featured)
   const distinct = featured.filter(
     (item, index) =>
@@ -67,7 +114,7 @@ function Featured({ items, category }: { items: Opportunity[]; category?: Catego
   )
 }
 
-export function CatalogScreen({ catalog, category }: { catalog: Catalog; category?: Category }) {
+export function CatalogScreen({ catalog, category }: { catalog: ListingCatalog; category?: Category }) {
   const [query, setQuery] = useState('')
   const [region, setRegion] = useState<Region | 'all'>('all')
   const [sort, setSort] = useState('recent')
@@ -325,36 +372,7 @@ export function CatalogScreen({ catalog, category }: { catalog: Catalog; categor
               <>
                 <ul className="result-list" ref={results}>
                   {displayed.slice(0, limit).map((item) => (
-                    <li key={item.id}>
-                      <span className="category-marker" aria-hidden="true">
-                        {item.organization
-                          .split(/\s+/)
-                          .slice(0, 2)
-                          .map((word) => word[0])
-                          .join('')
-                          .toUpperCase()}
-                      </span>
-                      <div className="result-copy">
-                        <p>
-                          {item.organization} <span>·</span> {item.subtype}
-                          {item.field ? ` · ${fieldInfo[item.field]}` : ''}
-                        </p>
-                        <h3>
-                          <Link to="/opportunity/$id" params={{ id: item.id }}>
-                            {item.title}
-                          </Link>
-                          {isNew(item, now) && <span className="new-badge">New</span>}
-                        </h3>
-                      </div>
-                      <div className="result-meta">
-                        <span>
-                          <MapPin size={15} aria-hidden="true" />
-                          {item.location}
-                          {item.workMode ? ` · ${workModeInfo[item.workMode].name}` : ''}
-                        </span>
-                        <Deadline item={item} />
-                      </div>
-                    </li>
+                    <ResultItem key={item.id} item={item} now={now} />
                   ))}
                 </ul>
                 {limit < displayed.length && (

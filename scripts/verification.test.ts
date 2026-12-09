@@ -128,6 +128,18 @@ test('groups software roles and rejects AI, UX, unrelated, and 3D roles', () => 
   assert.equal(classifyField('Network Engineer'), 'networking')
   assert.equal(classifyField('Embedded Software Engineer'), 'iot')
   assert.equal(classifyField('Junior 2D Artist'), '2d-art')
+  for (const title of [
+    'Programmer PHP',
+    'Android Developer',
+    'iOS Engineer',
+    'QA Engineer',
+    'Junior Tester Automation',
+    'SDET',
+  ])
+    assert.equal(classifyField(title), 'software', title)
+  assert.equal(classifyField('Linux System Administrator'), 'cloud-infrastructure')
+  assert.equal(classifyField('Penetration Tester'), null)
+  assert.equal(classifyField('System Analyst'), null)
   assert.equal(classifyField('Software Engineer, AI Platform'), null)
   assert.equal(classifyField('Frontend Developer', 'UX Design'), null)
   assert.equal(classifyField('Marketing Intern'), null)

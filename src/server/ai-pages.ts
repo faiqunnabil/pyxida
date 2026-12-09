@@ -84,6 +84,25 @@ export const officialPages: OfficialPage[] = [
     location: 'Indonesia',
   },
   {
+    url: 'https://simbelmawa.kemdiktisaintek.go.id/magang',
+    organization: 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi',
+    categories: ['internship'],
+    location: 'Indonesia',
+  },
+  {
+    url: 'https://rekrutmenbersama.fhcibumn.id/',
+    organization: 'Forum Human Capital Indonesia BUMN',
+    categories: ['full-time', 'contract'],
+    location: 'Indonesia',
+  },
+  {
+    url: 'https://bangkit.academy/',
+    organization: 'Bangkit Academy',
+    categories: ['other'],
+    location: 'Indonesia',
+    field: 'software',
+  },
+  {
     url: 'https://www.outreachy.org/apply/',
     organization: 'Outreachy',
     categories: ['internship'],

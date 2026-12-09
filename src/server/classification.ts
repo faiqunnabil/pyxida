@@ -18,11 +18,11 @@ const fieldPatterns: Array<[Field, RegExp]> = [
   ],
   [
     'cloud-infrastructure',
-    /\b(?:devops|devsecops|cloud(?:[- ]native| computing| engineer\w*| infrastructure| platform| architecture| operations| security)?|infrastructure|site reliability|sre|platform engineer\w*|kubernetes|container orchestration)\b/i,
+    /\b(?:devops|devsecops|cloud(?:[- ]native| computing| engineer\w*| infrastructure| platform| architecture| operations| security)?|infrastructure|site reliability|sre|platform engineer\w*|kubernetes|container orchestration|system administrator|sysadmin|linux administrator)\b/i,
   ],
   [
     'software',
-    /\b(?:software (?:engineer\w*|develop\w*|programmer\w*|architecture|testing)|backend|back[- ]end|frontend|front[- ]end|full[- ]?stack|web develop\w*|web engineer\w*|rekayasa perangkat lunak|pengembang perangkat lunak)\b/i,
+    /\b(?:software (?:engineer\w*|develop\w*|programmer\w*|architecture|testing)|backend|back[- ]end|frontend|front[- ]end|full[- ]?stack|web develop\w*|web engineer\w*|programmer|(?:mobile|android|ios|flutter|react native) (?:develop\w*|engineer\w*)|(?:qa|quality assurance|test|test automation) engineer\w*|sdet|(?:qa|software|automation|manual|mobile|web) tester|tester automation|rekayasa perangkat lunak|pengembang perangkat lunak)\b/i,
   ],
 ]
 

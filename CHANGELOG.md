@@ -65,6 +65,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Fixed
 
+- The worker no longer keeps every page it fetched in memory until a crawl ends, which exhausted a 4 GB server. Each Compose service now has a memory limit, so a leak restarts one container instead of freezing the host.
 - A source that could not be reached no longer removes all of its listings at once; they expire after 24 hours like any other unverified listing.
 - Listing pages with an empty `#content` skip-link target before `<main>` are read from the main content.
 - The same role posted twice at one location by one organization appears once.

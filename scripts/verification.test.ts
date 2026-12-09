@@ -227,6 +227,21 @@ test('follows robots.txt redirects, treats client errors as unrestricted and ser
   }
 })
 
+test('reuses recent pages within a crawl but keeps only a bounded number of them', async () => {
+  const hosts = Array.from({ length: 65 }, (_, index) => `board${index}.example.org`)
+  const rules = hosts.map((host) => ({ host, path: /^\/jobs$/ }))
+  const fetched: string[] = []
+  const crawler = createCrawler(async (url) => {
+    if (url.pathname === '/jobs') fetched.push(url.hostname)
+    return new Response('ok')
+  })
+  for (const host of hosts) await crawler.get(`https://${host}/jobs`, rules)
+  await crawler.get(`https://${hosts[64]}/jobs`, rules)
+  assert.equal(fetched.length, 65)
+  await crawler.get(`https://${hosts[0]}/jobs`, rules)
+  assert.equal(fetched.length, 66)
+})
+
 test('rejects IP literals and non-public resolved addresses', () => {
   const rules = [{ host: '127.0.0.1', path: /^\// }]
   assert.equal(allowedUrl('https://127.0.0.1/', rules), undefined)

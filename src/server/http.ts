@@ -14,6 +14,7 @@ const headers = {
   Accept: 'text/html,application/json,text/plain;q=0.8',
 }
 const maxBytes = 3_000_000
+const cachedPages = 64
 const redirects = [301, 302, 303, 307, 308]
 
 const reserved = new BlockList()
@@ -205,6 +206,8 @@ export function createCrawler(fetcher: Fetcher = publicFetch) {
       if (cached) return cached
       const pending = page(input, rules)
       pages.set(key, pending)
+      // A crawl fetches thousands of pages; keeping every body until it ends exhausted the server's memory.
+      if (pages.size > cachedPages) pages.delete(pages.keys().next().value!)
       return pending
     },
   }

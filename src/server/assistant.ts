@@ -38,6 +38,12 @@ const tools: Tool[] = [
   },
 ]
 
+const jakartaTime = new Intl.DateTimeFormat('sv-SE', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'Asia/Jakarta',
+})
+
 function compact(item: Listing) {
   return {
     id: item.id,
@@ -47,7 +53,7 @@ function compact(item: Listing) {
     field: item.field,
     workMode: item.workMode,
     location: item.location,
-    deadline: item.deadline,
+    deadline: item.deadline && `${jakartaTime.format(new Date(item.deadline))} WIB`,
     link: `/opportunity/${item.id}`,
   }
 }

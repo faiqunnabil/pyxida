@@ -71,6 +71,7 @@ test('filters the catalogue by category, field, keywords, and deadline window', 
     ['Backend Engineering Intern'],
   )
   assert.equal(searchCatalog(items, { ...filters, field: 'iot' }, now).length, 0)
+  assert.equal(searchCatalog(items, { ...filters, category: 'internship' }, now)[0].deadline, '2026-12-20 23:59 WIB')
 })
 
 test('accepts at most 16 turns that end with a user question', () => {

@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { categoryInfo, categories, sectionUrls } from '../opportunity'
 import sheet from '../styles.css?url'
+import { ThemeToggle, themeScript } from '../components/theme-toggle'
 
 export const Route = createRootRoute({
   head: () => ({
@@ -78,8 +79,9 @@ function CategoryLinks({ mobile = false }: { mobile?: boolean }) {
 function Root() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <HeadContent />
       </head>
       <body>
@@ -102,6 +104,7 @@ function Root() {
               <Link className="method-link" to="/verification">
                 Sources and verification
               </Link>
+              <ThemeToggle />
             </div>
             <details className="mobile-menu" key={pathname}>
               <summary onKeyDown={closeOnEscape}>

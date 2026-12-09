@@ -6,6 +6,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- A dark mode toggle in the header that overrides the system setting and is remembered across visits.
 - Catalogue search in PostgreSQL with weighted full-text ranking, typo tolerance through `pg_trgm`, and `"phrases"`, `-exclusions`, and `or`.
 - Search and filters are kept in the page URL, so a filtered view can be shared or bookmarked.
 - Organization pages at `/company/<name>` listing every open opportunity from that organization, linked from each listing.

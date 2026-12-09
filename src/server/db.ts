@@ -35,10 +35,12 @@ export async function readCatalog(): Promise<Catalog> {
   try {
     const result = await database().query<{ items: Opportunity[]; sourceCount: number; lastRun: string | null }>(`
       WITH active AS MATERIALIZED (
-        SELECT opportunities.*, opportunity_sightings.first_seen_at FROM opportunities
+        SELECT DISTINCT ON (lower(title), lower(organization), lower(location))
+          opportunities.*, opportunity_sightings.first_seen_at FROM opportunities
         LEFT JOIN opportunity_sightings USING (id)
         WHERE verified_at >= now() - interval '24 hours' AND (deadline IS NULL OR deadline > now())
           AND (category NOT IN ('internship', 'full-time', 'contract', 'conference') OR field IS NOT NULL)
+        ORDER BY lower(title), lower(organization), lower(location), verified_at DESC, id
       )
       SELECT COALESCE((SELECT jsonb_agg(jsonb_build_object(
         'id', id, 'category', category, 'subtype', subtype, 'title', title, 'organization', organization,

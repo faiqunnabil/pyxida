@@ -37,12 +37,14 @@ All notable changes to this project will be documented here. The format follows 
 ### Changed
 
 - Listing pages fetch only their own listing from the server instead of the whole catalogue.
+- Catalogue pages receive only the fields the list shows, which cuts the page data by about 60%.
 - Default to the free `nvidia/nemotron-3.5-super-vl:free` model, pace requests to the free-tier limits, and use it only for jobs without a stated employment type.
 - Contract Jobs show the work arrangement filter.
 - Use English throughout the catalogue and keep redirects for the previous page URLs.
 
 ### Fixed
 
+- The same role posted twice at one location by one organization appears once.
 - Labelled jobs fill each board's cap before unlabelled ones, so internships are no longer crowded out when AI review is on.
 - The Telkom University scholarship verifies against its client-rendered signup page.
 - The assistant always answers within four rounds and keeps catalogue links that contain spaces.

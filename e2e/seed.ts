@@ -82,7 +82,7 @@ const fixtures: Opportunity[] = [
     region: 'indonesia',
     field: null,
     description: 'Covers tuition for a master’s degree in computing.',
-    deadline: inDays(40),
+    deadline: inDays(2),
     listingUrl: 'https://foundation.example.org/scholarship',
     applicationUrl: 'https://foundation.example.org/scholarship/apply',
     evidence: evidence('https://foundation.example.org/scholarship'),

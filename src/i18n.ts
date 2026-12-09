@@ -137,7 +137,6 @@ const indonesian: Record<string, string> = {
   'Closes today': 'Tutup hari ini',
   New: 'Baru',
   'Featured opportunities': 'Peluang unggulan',
-  'No featured listings in this view.': 'Tidak ada listing unggulan di tampilan ini.',
   'Verified tech jobs, events, and study programs in Indonesia and abroad.':
     'Lowongan teknologi, acara, dan program studi terverifikasi di Indonesia dan luar negeri.',
   'Last checked': 'Terakhir dicek',
@@ -165,7 +164,10 @@ const indonesian: Record<string, string> = {
   'Earliest deadline': 'Tenggat terdekat',
   'Newest first': 'Terbaru',
   'Work arrangements': 'Sistem kerja',
-  Any: 'Semua',
+  'Any arrangement': 'Semua sistem kerja',
+  'Any experience': 'Semua pengalaman',
+  'Reset filters': 'Reset filter',
+  'Built and maintained by': 'Dibangun dan dikelola oleh',
   'Remote, open to Indonesia': 'Remote, terbuka untuk Indonesia',
   'Check each role for country or time zone restrictions.':
     'Periksa batasan negara atau zona waktu di setiap lowongan.',

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Send } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react'
 import type { AssistantInput } from '../assistant-input'
 import { askAssistant } from '../catalog.functions'
@@ -84,6 +84,13 @@ function Assistant() {
   const input = useRef<HTMLTextAreaElement>(null)
   const locale = useLocale()
   const t = (text: string) => translate(locale, text)
+
+  useLayoutEffect(() => {
+    const field = input.current
+    if (!field) return
+    field.style.height = 'auto'
+    field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`
+  }, [draft])
 
   async function send(question: string) {
     const content = question.trim().slice(0, 2_000)

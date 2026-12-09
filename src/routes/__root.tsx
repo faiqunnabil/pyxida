@@ -158,6 +158,9 @@ function Root() {
             <Link to="/" className="wordmark footer-brand">
               Pyxida<span className="wordmark-period">.</span>
             </Link>
+            <p className="credit">
+              {t('Built and maintained by')} <strong>Ablebil</strong>
+            </p>
             <Link to="/verification">{t('Verification method')}</Link>
           </div>
         </footer>

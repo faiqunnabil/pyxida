@@ -42,7 +42,7 @@ test('matches words in any order, description text and small typos, and keeps th
 
 test('filters by region on the server', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'International' }).click()
+  await page.getByRole('combobox', { name: 'Location' }).selectOption('international')
   await expect(page).toHaveURL(/region=international/)
   await expect(page.getByText('3 results', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Site Reliability Engineer' })).toBeVisible()
@@ -83,9 +83,10 @@ test('lists seasonal programmes with sourced past rounds and calendar reminders'
 
 test('narrows remote jobs to those open to candidates in Indonesia', async ({ page }) => {
   await page.goto('/full-time-jobs')
-  await page.getByRole('button', { name: 'Remote', exact: true }).click()
+  const arrangement = page.getByRole('combobox', { name: 'Work arrangements' })
+  await arrangement.selectOption('remote')
   await expect(page.getByRole('link', { name: 'Data Platform Engineer' })).toBeVisible()
-  await page.getByRole('button', { name: 'Remote, open to Indonesia' }).click()
+  await arrangement.selectOption('remote-indonesia')
   await expect(page.getByRole('link', { name: 'Platform Engineer', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Data Platform Engineer' })).toBeHidden()
   await expect.poll(() => new URL(page.url()).searchParams.get('mode')).toBe('remote-indonesia')
@@ -98,10 +99,13 @@ test('finds listings with Indonesian search words', async ({ page }) => {
 
 test('narrows jobs to those that suit fresh graduates', async ({ page }) => {
   await page.goto('/full-time-jobs')
-  await page.getByRole('button', { name: 'Fresh graduate friendly' }).click()
+  await page.getByRole('combobox', { name: 'Experience' }).selectOption('entry')
   await expect(page.getByRole('link', { name: 'Platform Engineer', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Site Reliability Engineer' })).toBeHidden()
   await expect.poll(() => new URL(page.url()).searchParams.get('level')).toBe('entry')
+  await page.getByRole('button', { name: 'Reset filters' }).click()
+  await expect.poll(() => new URL(page.url()).searchParams.get('level')).toBeNull()
+  await expect(page.getByRole('link', { name: 'Site Reliability Engineer' })).toBeVisible()
 })
 
 test('saves listings in the browser and lists them with a calendar export', async ({ page }) => {
@@ -208,7 +212,7 @@ test('links each page to its Indonesian version and back', async ({ page }) => {
   await expect(indonesian).toHaveAttribute('href', '/id/internships?region=international')
   await indonesian.click()
   await expect(page.getByRole('heading', { level: 1, name: 'Magang' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Internasional' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('combobox', { name: 'Lokasi' })).toHaveValue('international')
   expect((await page.goto('/id/no-such-page'))?.status()).toBe(404)
   await expect(page.getByRole('heading', { name: 'Halaman tidak ditemukan' })).toBeVisible()
 })

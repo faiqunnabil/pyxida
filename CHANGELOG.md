@@ -54,6 +54,11 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Changed
 
+- Catalogue filters are one row of dropdowns with a "Reset filters" link, sorting sits next to the result count, and empty featured lists are hidden.
+- The assistant's question field grows with its text instead of offering a resize handle.
+- Form controls have borders with at least 3:1 contrast, and the dark-mode accent is softer.
+- The footer credits Ablebil as the builder and maintainer.
+
 - The worker re-checks each listing every 6 to 12 hours instead of on every crawl, spreading the page fetches across crawls.
 - The assistant searches with the catalogue's full-text and typo-tolerant ranking.
 - Catalogue pages load 15 listings at a time from the server instead of the whole catalogue, so the first page sends about 26 KB instead of 1.25 MB.

@@ -14,6 +14,7 @@ const base: Opportunity = {
   location: 'Jakarta, Indonesia',
   region: 'indonesia',
   openToIndonesia: true,
+  entryLevel: false,
   featured: false,
   field: 'software',
   workMode: 'remote',
@@ -53,6 +54,7 @@ const filters = {
   workMode: 'any',
   region: 'any',
   deadlineWithinDays: 0,
+  entryLevelOnly: false,
 } as const
 
 test('filters the catalogue by category, field, keywords, and deadline window', () => {

@@ -91,6 +91,19 @@ test('narrows remote jobs to those open to candidates in Indonesia', async ({ pa
   await expect.poll(() => new URL(page.url()).searchParams.get('mode')).toBe('remote-indonesia')
 })
 
+test('finds listings with Indonesian search words', async ({ page }) => {
+  await page.goto('/internships?q=magang%20back%20end')
+  await expect(page.getByRole('link', { name: 'Backend Engineering Intern' }).first()).toBeVisible()
+})
+
+test('narrows jobs to those that suit fresh graduates', async ({ page }) => {
+  await page.goto('/full-time-jobs')
+  await page.getByRole('button', { name: 'Fresh graduate friendly' }).click()
+  await expect(page.getByRole('link', { name: 'Platform Engineer', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Site Reliability Engineer' })).toBeHidden()
+  await expect.poll(() => new URL(page.url()).searchParams.get('level')).toBe('entry')
+})
+
 test('saves listings in the browser and lists them with a calendar export', async ({ page }) => {
   await page.goto(`/opportunity/${'a'.repeat(24)}`)
   await page.getByRole('button', { name: 'Save', exact: true }).click()

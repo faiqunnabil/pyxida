@@ -27,6 +27,9 @@ const kalibrrQueries = [
   'iot',
   'embedded',
   '2d artist',
+  'mobile developer',
+  'ui ux',
+  'product manager',
   'intern',
 ]
 
@@ -197,13 +200,13 @@ const confsTopics: Array<[string, Field]> = [
   ['sre', 'cloud-infrastructure'],
   ['iot', 'iot'],
   ['networking', 'networking'],
+  ['android', 'mobile'],
+  ['ios', 'mobile'],
+  ['ux', 'ui-ux'],
   ...['general', 'javascript', 'typescript', 'java', 'kotlin', 'golang', 'rust', 'python', 'php', 'ruby', 'dotnet'].map(
     (topic): [string, Field] => [topic, 'software'],
   ),
-  ...['android', 'ios', 'cpp', 'elixir', 'scala', 'graphql', 'css'].map((topic): [string, Field] => [
-    topic,
-    'software',
-  ]),
+  ...['cpp', 'elixir', 'scala', 'graphql', 'css'].map((topic): [string, Field] => [topic, 'software']),
 ]
 
 export function confsTechSource(now = () => new Date()): Source {

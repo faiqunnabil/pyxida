@@ -17,6 +17,7 @@ const listing = (index: number): Opportunity => ({
   field: 'software',
   workMode: 'hybrid',
   openToIndonesia: true,
+  entryLevel: false,
   description: 'Build payment services.',
   deadline: '2027-01-31T16:59:59.000Z',
   verifiedAt: '2026-12-10T00:00:00.000Z',

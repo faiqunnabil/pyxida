@@ -13,6 +13,7 @@ export const listingSearch = z.object({
     .enum([...workModes, 'remote-indonesia'])
     .optional()
     .catch(undefined),
+  level: z.enum(['entry']).optional().catch(undefined),
   due: z
     .union([z.literal(7), z.literal(30)])
     .optional()
@@ -27,7 +28,7 @@ export const listingQuery = listingSearch.extend({ category: z.enum(categories).
 
 export type ListingQuery = z.infer<typeof listingQuery>
 
-const filterKeys = ['q', 'region', 'field', 'mode', 'due'] as const
+const filterKeys = ['q', 'region', 'field', 'mode', 'level', 'due'] as const
 
 /** Feed URL filters, parsed like the catalogue page; only an unknown category fails. */
 export const feedSearch = (params: URLSearchParams) =>

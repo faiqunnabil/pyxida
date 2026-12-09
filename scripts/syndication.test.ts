@@ -13,6 +13,7 @@ const item: Opportunity = {
   location: 'Online',
   region: 'international',
   openToIndonesia: false,
+  entryLevel: false,
   featured: false,
   field: null,
   workMode: null,

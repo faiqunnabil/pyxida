@@ -5,8 +5,9 @@
   --ink: light-dark(#1d2639, #ece8df);
   --muted: light-dark(#565e68, #a9b0ba);
   --rule: light-dark(#dcd8ce, #343c4c);
+  --control: light-dark(#87817a, #707a8c);
   --sand: light-dark(#f2ece0, #242b3a);
-  --orange: #f2a976;
+  --orange: light-dark(#f2a976, #c4835a);
   --rust: light-dark(#8b3c22, #eea27a);
   --green: light-dark(#386046, #8cc79c);
   --ink-hover: light-dark(#303e59, #ffffff);
@@ -225,7 +226,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control);
   border-radius: 4px;
   background: var(--white);
   color: var(--ink);
@@ -465,7 +466,7 @@ svg {
 }
 .sort select {
   background: var(--white);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control);
   border-radius: 4px;
   padding: 8px 10px;
   min-height: 44px;
@@ -890,7 +891,7 @@ svg {
   resize: none;
   overflow-y: auto;
   padding: 12px 15px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control);
   border-radius: 4px;
   background: var(--white);
   font: inherit;

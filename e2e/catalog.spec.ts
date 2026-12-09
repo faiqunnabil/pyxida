@@ -50,7 +50,7 @@ test('filters by region on the server', async ({ page }) => {
 
 test('lists every open opportunity of an organization on its page', async ({ page }) => {
   await page.goto(`/opportunity/${'a'.repeat(24)}`)
-  await page.getByRole('link', { name: 'Acme Robotics' }).click()
+  await page.getByRole('article').getByRole('link', { name: 'Acme Robotics' }).click()
   await expect(page).toHaveURL(/\/company\/acme-robotics$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Acme Robotics' })).toBeVisible()
   await expect(page.getByText('2 verified opportunities open now.')).toBeVisible()
@@ -64,6 +64,48 @@ test('returns 404 for unknown listings and organizations', async ({ page }) => {
 test('shows the latest crawl duration on the verification page', async ({ page }) => {
   await page.goto('/verification')
   await expect(page.getByText('Crawl duration')).toBeVisible()
+})
+
+test('saves listings in the browser and lists them with a calendar export', async ({ page }) => {
+  await page.goto(`/opportunity/${'a'.repeat(24)}`)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.goto('/saved')
+  await expect(page.getByRole('link', { name: 'Backend Engineering Intern' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Add saved deadlines to calendar' })).toHaveAttribute(
+    'href',
+    `/calendar.ics?ids=${'a'.repeat(24)}`,
+  )
+  await page.getByRole('button', { name: 'Save Backend Engineering Intern' }).click()
+  await expect(page.getByText('Nothing saved yet.')).toBeVisible()
+})
+
+test('suggests similar opportunities and describes the listing for link previews', async ({ page }) => {
+  await page.goto(`/opportunity/${'a'.repeat(24)}`)
+  const similar = page.getByRole('region', { name: 'Similar opportunities' })
+  await expect(similar.getByRole('link', { name: 'Site Reliability Engineer' })).toBeVisible()
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    'content',
+    'Backend Engineering Intern | Acme Robotics',
+  )
+  await expect(page.getByRole('link', { name: /Report a problem/ })).toHaveAttribute(
+    'href',
+    /github\.com\/faiqunnabil\/pyxida\/issues\/new/,
+  )
+})
+
+test('flags listings that close within three days', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Closes in 2 days')).toBeVisible()
+})
+
+test('feeds follow the search on the page', async ({ page, request }) => {
+  await page.goto('/?region=international')
+  await expect(page.getByRole('link', { name: 'RSS feed' })).toHaveAttribute('href', '/feed.xml?region=international')
+  const feed = await (await request.get('/feed.xml?region=international')).text()
+  expect(feed).toContain('Site Reliability Engineer')
+  expect(feed).not.toContain('Backend Engineering Intern')
+  expect((await request.get('/calendar.ics?category=nope')).status()).toBe(404)
 })
 
 test('remembers the dark mode choice across pages and reloads', async ({ page }) => {

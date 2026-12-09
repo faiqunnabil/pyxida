@@ -11,22 +11,18 @@ test('reads Indonesian only from a leading /id segment', () => {
   assert.equal(localeOf('/internships/id'), 'en')
 })
 
-test('strips /id on the way in and adds it back to every link it builds', () => {
-  const rewrite = localeRewrite()
+test('strips /id on the way in and adds it to links built on an Indonesian page', () => {
+  let page = '/id/internships'
+  const rewrite = localeRewrite(() => page)
   const read = (path: string) => rewrite.input({ url: new URL(path, 'http://x') }).pathname
   const link = (path: string) => rewrite.output({ url: new URL(path, 'http://x') }).pathname
   assert.equal(read('/id/opportunity/abc'), '/opportunity/abc')
   assert.equal(read('/id'), '/')
+  assert.equal(read('/saved'), '/saved')
   assert.equal(link('/'), '/id')
   assert.equal(link('/saved'), '/id/saved')
-  assert.equal(read('/saved'), '/saved')
-  assert.equal(link('/saved'), '/id/saved', 'the first URL fixes the locale')
-})
-
-test('an English router leaves links alone', () => {
-  const rewrite = localeRewrite()
-  rewrite.input({ url: new URL('/internships', 'http://x') })
-  assert.equal(rewrite.output({ url: new URL('/saved', 'http://x') }).pathname, '/saved')
+  page = '/internships'
+  assert.equal(link('/saved'), '/saved')
 })
 
 test('translates known text and keeps unknown text in English', () => {

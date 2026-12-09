@@ -11,18 +11,18 @@ export function localeOf(href: string): Locale {
   return prefix.test(path) ? 'id' : 'en'
 }
 
-/** Router rewrite that serves the same routes under /id/. The first URL a router reads fixes its locale. */
-export function localeRewrite() {
-  let locale: Locale | undefined
+/**
+ * Router rewrite that serves the same routes under /id/. Links keep the locale of the page they are built on,
+ * read from its public URL, because the router may parse that URL before it knows the base path.
+ */
+export function localeRewrite(currentHref: () => string) {
   return {
     input: ({ url }: { url: URL }) => {
-      const indonesian = prefix.test(url.pathname)
-      locale ??= indonesian ? 'id' : 'en'
-      if (indonesian) url.pathname = url.pathname.slice(3) || '/'
+      if (prefix.test(url.pathname)) url.pathname = url.pathname.slice(3) || '/'
       return url
     },
     output: ({ url }: { url: URL }) => {
-      if (locale === 'id') url.pathname = url.pathname === '/' ? '/id' : `/id${url.pathname}`
+      if (localeOf(currentHref()) === 'id') url.pathname = url.pathname === '/' ? '/id' : `/id${url.pathname}`
       return url
     },
   }

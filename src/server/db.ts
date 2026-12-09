@@ -1,6 +1,6 @@
 import pg from 'pg'
 import type { PoolClient } from 'pg'
-import { pageSize, type ListingQuery } from '../listing-search'
+import { isFiltered, pageSize, type ListingQuery } from '../listing-search'
 import type { Catalog, Category, Listing, Opportunity, VerificationOverview } from '../opportunity'
 import { crawlIntervalMinutes } from './crawl-config'
 import type { LlmCache } from './llm'
@@ -133,6 +133,14 @@ export async function searchListings(query: ListingQuery): Promise<ListingPage> 
     console.error('PostgreSQL listings:', error instanceof Error ? error.message : error)
     return empty
   }
+}
+
+/** Full listings for the feeds, narrowed by the same search as the catalogue page. */
+export async function readFeedItems(query: ListingQuery, sort: 'newest' | 'deadline') {
+  const items = (await readCatalog()).items.filter((item) => !query.category || item.category === query.category)
+  if (!isFiltered(query)) return items
+  const ids = new Set((await searchListings({ ...query, sort, limit: 300 })).items.map((item) => item.id))
+  return items.filter((item) => ids.has(item.id))
 }
 
 const quietRuns = 5

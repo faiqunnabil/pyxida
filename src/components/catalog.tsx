@@ -12,7 +12,7 @@ import {
   workModes,
 } from '../opportunity'
 import type { Category, Field, Listing, Region } from '../opportunity'
-import { deadlineWindows, pageSize, type ListingSearch } from '../listing-search'
+import { deadlineWindows, feedQuery, isFiltered, pageSize, type ListingSearch } from '../listing-search'
 import type { ListingPage } from '../server/db'
 
 export function dateLabel(value: string, withTime = false) {
@@ -209,10 +209,12 @@ export function CatalogScreen({
         </div>
         <p className="subscribe">
           <Rss size={15} aria-hidden="true" />
-          Follow {category ? categoryInfo[category].name.toLowerCase() : 'new listings'}:{' '}
-          <a href={`/feed.xml${category ? `?category=${category}` : ''}`}>RSS feed</a>
+          {isFiltered(search)
+            ? 'Follow this search'
+            : `Follow ${category ? categoryInfo[category].name.toLowerCase() : 'new listings'}`}
+          : <a href={`/feed.xml${feedQuery(search, category)}`}>RSS feed</a>
           <span aria-hidden="true">·</span>
-          <a href={`/calendar.ics${category ? `?category=${category}` : ''}`}>Deadline calendar (.ics)</a>
+          <a href={`/calendar.ics${feedQuery(search, category)}`}>Deadline calendar (.ics)</a>
         </p>
 
         <div className="catalog-layout">

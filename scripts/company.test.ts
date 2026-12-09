@@ -18,6 +18,7 @@ test('catalogue listings leave out evidence and links shown only on the listing 
     location: 'Jakarta',
     region: 'indonesia',
     openToIndonesia: true,
+    entryLevel: false,
     featured: false,
     field: 'software',
     workMode: null,

@@ -77,6 +77,79 @@ export const seasonalProgrammes: SeasonalProgramme[] = [
     ],
   },
   {
+    slug: 'beasiswa-unggulan',
+    name: 'Beasiswa Unggulan',
+    organizer: 'Ministry of Primary and Secondary Education',
+    summary:
+      "Bachelor's, master's and doctoral scholarships for high achievers at Indonesian and overseas universities.",
+    officialUrl: 'https://beasiswaunggulan.kemendikdasmen.go.id/',
+    query: '"Beasiswa Unggulan"',
+    pattern:
+      'Once a year, with a short window: mid-July in 2025 and late August in 2026. The reminder uses the earlier date.',
+    usual: [{ round: 'Registration', month: 7, day: 14 }],
+    openings: [
+      {
+        round: '2025',
+        opened: '2025-07-14',
+        closed: '2025-07-27',
+        source:
+          'https://www.kompas.tv/info-publik/604533/pendaftaran-beasiswa-unggulan-2025-dibuka-14-juli-simak-syarat-dan-jadwal-lengkapnya',
+      },
+      {
+        round: '2026',
+        opened: '2026-08-20',
+        closed: '2026-08-24',
+        source:
+          'https://katadata.co.id/lifestyle/varia/6a86aa1c38213/pendaftaran-beasiswa-unggulan-2026-simak-jadwal-dan-syaratnya',
+      },
+    ],
+  },
+  {
+    slug: 'australia-awards',
+    name: 'Australia Awards Scholarships',
+    organizer: 'Australian Government, Department of Foreign Affairs and Trade',
+    summary: "Fully funded master's and doctoral study at Australian universities.",
+    officialUrl: 'https://www.australiaawardsindonesia.org/',
+    query: '"Australia Awards"',
+    pattern: 'Once a year, opening on 1 February and closing at the end of April, for study starting the next year.',
+    usual: [{ round: 'Applications', month: 2, day: 1 }],
+    openings: [
+      {
+        round: '2027 intake',
+        opened: '2026-02-01',
+        closed: '2026-04-30',
+        source:
+          'https://www.studyaustralia.gov.au/en/tools-and-resources/news/australia-awards-scholarships-applications-2027',
+      },
+    ],
+  },
+  {
+    slug: 'chevening',
+    name: 'Chevening Scholarships',
+    organizer: 'UK Foreign, Commonwealth and Development Office',
+    summary: "Fully funded one-year master's degrees in the United Kingdom.",
+    officialUrl: 'https://www.chevening.org/scholarship/indonesia/',
+    query: '"Chevening"',
+    pattern: 'Once a year, opening in early August and closing in early October.',
+    usual: [{ round: 'Applications', month: 8, day: 4 }],
+    openings: [
+      {
+        round: '2026/27',
+        opened: '2025-08-05',
+        closed: '2025-10-07',
+        source:
+          'https://www.metrotvnews.com/read/b7WCgBD8-pendaftaran-beasiswa-chevening-2025-resmi-dibuka-ini-syarat-dan-jadwal-lengkapnya',
+      },
+      {
+        round: '2027/28',
+        opened: '2026-08-04',
+        closed: '2026-10-06',
+        source:
+          'https://www.gov.uk/government/news/applications-open-for-2027-to-2028-chevening-scholarships-to-study-in-the-uk',
+      },
+    ],
+  },
+  {
     slug: 'rekrutmen-bersama-bumn',
     name: 'Rekrutmen Bersama BUMN',
     organizer: 'Forum Human Capital Indonesia and the Ministry of State-Owned Enterprises',

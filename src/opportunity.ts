@@ -12,16 +12,28 @@ export const categories = [
 ] as const
 export type Category = (typeof categories)[number]
 export type Region = 'indonesia' | 'international'
-export const fields = ['software', 'cloud-infrastructure', 'networking', 'iot', '2d-art'] as const
+export const fields = [
+  'software',
+  'mobile',
+  'cloud-infrastructure',
+  'networking',
+  'iot',
+  'ui-ux',
+  'product',
+  '2d-art',
+] as const
 export type Field = (typeof fields)[number]
 export const workModes = ['onsite', 'remote', 'hybrid'] as const
 export type WorkMode = (typeof workModes)[number]
 
 export const fieldInfo = {
   software: 'Software Engineering',
+  mobile: 'Mobile Development',
   'cloud-infrastructure': 'Cloud & Infrastructure',
   networking: 'Networking',
   iot: 'IoT',
+  'ui-ux': 'UI/UX Design',
+  product: 'Product & Project Management',
   '2d-art': '2D Art',
 } satisfies Record<Field, string>
 
@@ -139,6 +151,8 @@ export type Opportunity = {
   workMode: WorkMode | null
   /** A role based in Indonesia, or a remote role that accepts candidates living there. */
   openToIndonesia: boolean
+  /** An internship or a job that suits a fresh graduate. */
+  entryLevel: boolean
   description: string
   deadline: string | null
   verifiedAt: string
@@ -154,7 +168,7 @@ export type Catalog = { items: Opportunity[]; sourceCount: number; lastRun: stri
 /** A catalogue entry without the evidence and links that only the listing page shows. */
 export type Listing = Omit<
   Opportunity,
-  'evidence' | 'review' | 'listingUrl' | 'applicationUrl' | 'verifiedAt' | 'openToIndonesia'
+  'evidence' | 'review' | 'listingUrl' | 'applicationUrl' | 'verifiedAt' | 'openToIndonesia' | 'entryLevel'
 >
 
 export const toListing = ({
@@ -164,6 +178,7 @@ export const toListing = ({
   applicationUrl: _applicationUrl,
   verifiedAt: _verifiedAt,
   openToIndonesia: _openToIndonesia,
+  entryLevel: _entryLevel,
   ...listing
 }: Opportunity): Listing => listing
 

@@ -1,12 +1,24 @@
 import type { Category, Field, WorkMode } from '../opportunity'
 
 const excluded =
-  /\b(?:artificial intelligence|machine learning|deep learning|llm|generative ai|genai|ai|mlops|data scien\w*|data engineer\w*|computer vision|nlp|prompt engineer\w*|ui\s*(?:[/&_–-]+\s*|and\s+)ux|ux\b|user experience|user interface design|product design\w*|3d artist|character rigg\w*)\b/i
+  /\b(?:artificial intelligence|machine learning|deep learning|llm|generative ai|genai|ai|mlops|data scien\w*|data engineer\w*|computer vision|nlp|prompt engineer\w*|3d artist|character rigg\w*)\b/i
 
 const fieldPatterns: Array<[Field, RegExp]> = [
   [
     '2d-art',
     /\b(?:2d\s*(?:artist|art|illustrator|animator)|(?:concept|sprite|pixel|texture) artist|sprite art|pixel art|2d animation)\b/i,
+  ],
+  [
+    'ui-ux',
+    /\b(?:ui\s*(?:[/&_–-]+\s*|and\s+)ux|ux|ui designer|user experience|user interface design\w*|product design\w*|interaction design\w*|ux research\w*|ux writer|desainer ui)\b/i,
+  ],
+  [
+    'product',
+    /\b(?:product (?:manager|owner|management|lead)|(?:technical|it|software|digital|platform) (?:project|program|programme) manager|technical program(?:me)? manager|scrum master|manajer produk)\b/i,
+  ],
+  [
+    'mobile',
+    /\b(?:(?:mobile|android|ios|flutter|react native|kotlin|swift) (?:develop\w*|engineer\w*|programmer\w*)|mobile app(?:lication)? develop\w*)\b/i,
   ],
   [
     'iot',
@@ -32,6 +44,12 @@ export function classifyField(title: string, specialization = ''): Field | null 
     const field = fieldPatterns.find(([, pattern]) => pattern.test(input))?.[0]
     if (field) return field
   }
+  // A plain "Project Manager" title counts only when the employer files it under a technology team.
+  if (
+    /\bproject manager\b/i.test(title) &&
+    /\b(?:engineering|technology|tech|it|software|digital|product)\b/i.test(specialization)
+  )
+    return 'product'
   return null
 }
 
@@ -79,6 +97,22 @@ const restrictedText =
  * Whether a remote role accepts candidates living in Indonesia. A named place other than Indonesia,
  * a residency or work-authorisation requirement, or a listing that never says where it hires all count as no.
  */
+const seniorTitle =
+  /\b(?:senior|sr\.?|lead|principal|staff|director|head|vp|vice president|chief|architect|expert|(?:engineer|developer|designer) (?:ii|iii|iv|[2-5]))\b/i
+const juniorTitle =
+  /\b(?:junior|jr\.?|entry[- ]level|graduate|fresh|trainee|apprentice|associate|new grad\w*|early career|(?:engineer|developer|designer) (?:i|1))\b/i
+const entryText =
+  /\b(?:fresh ?graduates?|fresh grads?|lulusan baru|entry[- ]level|new grads?|recent graduates?|no (?:prior |previous )?(?:work )?experience (?:is )?required|0\s*[-–]\s*[12]\+?\s*(?:years?|tahun)|(?:less than|under|up to|maximum|max\.?|maksimal) (?:1|2|one|two) (?:years?|tahun))\b/i
+
+/** True when a job suits someone without full-time experience: an internship, a junior title, or text that says so. */
+export function entryLevel(category: Category, title: string, text: string) {
+  if (category === 'internship') return true
+  if (seniorTitle.test(title)) return false
+  if (juniorTitle.test(title)) return true
+  if (/\bmanager\b/i.test(title)) return false
+  return entryText.test(text)
+}
+
 export function remoteOpenToIndonesia(location: string, text: string) {
   if (indonesia.test(location)) return true
   const places = location

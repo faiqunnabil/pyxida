@@ -34,11 +34,11 @@ test('every programme cites a source for each past round, and rounds close after
 test('programme reminders are all-day events with a week of warning and no undated programmes', () => {
   const calendar = programmeCalendar(seasonalProgrammes, 'https://pyxida.test', new Date('2026-12-09T03:00:00Z'))
   assert.ok(calendar.startsWith('BEGIN:VCALENDAR\r\n') && calendar.endsWith('END:VCALENDAR\r\n'))
-  assert.equal(calendar.match(/BEGIN:VEVENT/g)?.length, 4)
+  assert.equal(calendar.match(/BEGIN:VEVENT/g)?.length, 7)
   assert.match(calendar, /UID:lpdp-batch-1-2027@pyxida\r\n/)
   assert.match(calendar, /DTSTART;VALUE=DATE:20270117\r\nDTEND;VALUE=DATE:20270118\r\n/)
   assert.match(calendar, /SUMMARY:Expected: LPDP scholarship batch 2 opens\r\n/)
-  assert.equal(calendar.match(/TRIGGER:-P7D/g)?.length, 4)
+  assert.equal(calendar.match(/TRIGGER:-P7D/g)?.length, 7)
   assert.doesNotMatch(calendar, /MagangHub/)
   assert.ok(calendar.split('\r\n').every((line) => Buffer.byteLength(line) <= 75))
 })

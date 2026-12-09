@@ -193,3 +193,13 @@ def test_workable_search_finds_indonesian_tech_employers_and_their_likely_accoun
     assert same_company("AYANA Hospitality", "Ayana hospitality.") and not same_company("Ajaib", "Ajaib Group")
     assert workable_search_url() == "https://jobs.workable.com/api/v1/jobs?location=Indonesia"
     assert workable_search_url("abc=").endswith("location=Indonesia&pageToken=abc%3D")
+
+
+def test_teamtailor_feeds_with_a_dtd_are_refused():
+    import xml.etree.ElementTree as ElementTree
+
+    import pytest
+
+    bomb = '<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "aaaa">]><rss><channel><title>&a;</title></channel></rss>'
+    with pytest.raises(ElementTree.ParseError):
+        teamtailor_feed(bomb)

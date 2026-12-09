@@ -74,6 +74,8 @@ def board_url(ats: str, board: str) -> str:
 
 def teamtailor_feed(xml: str) -> dict:
     """A Teamtailor jobs RSS feed as {"name", "jobs": [{"title", "link", "location"}]}."""
+    if "<!DOCTYPE" in xml or "<!ENTITY" in xml:
+        raise ElementTree.ParseError("feeds with a DTD are not parsed")
     channel = ElementTree.fromstring(xml).find("channel")
     if channel is None:
         return {"name": "", "jobs": []}

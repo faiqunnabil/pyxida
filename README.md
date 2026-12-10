@@ -46,20 +46,20 @@ Run one crawl by hand with `docker compose run --rm worker npm run crawl`. Logs 
 
 ## Configuration
 
-| Variable                     | Default                             | Purpose                                                                                                          |
-| ---------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`          | none, required                      | Password for the local database.                                                                                 |
-| `PYXIDA_PORT`                | `3000`                              | Host port for the web server.                                                                                    |
-| `CRAWL_INTERVAL_MINUTES`     | `180`                               | Wait between the end of one crawl and the start of the next.                                                     |
-| `REGISTRY_INTERVAL_DAYS`     | `7`                                 | How often the board registry is rebuilt, from 1 to 30.                                                           |
-| `OPENROUTER_API_KEY`         | empty                               | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only.               |
-| `OPENROUTER_MODEL`           | `nvidia/nemotron-3.5-super-vl:free` | Any OpenRouter model with structured output and tool calling.                                                    |
-| `OPENROUTER_FALLBACK_MODELS` | two free models                     | Comma-separated models to try when the main one fails. Only `:free` models are used.                             |
-| `ASSISTANT_DAILY_CALLS`      | `20`                                | Model calls the assistant may make per UTC day, so visitors cannot spend the quota the worker needs.             |
-| `BASE_PATH`                  | `/`                                 | Build-time path to serve the site under, such as `/pyxida/`. Rebuild the web image after changing it.            |
-| `PUBLIC_URL`                 | empty                               | The site's public address, path included, such as `https://example.com/pyxida`, used for feed and Discord links. |
-| `DISCORD_WEBHOOK_URL`        | empty                               | A Discord channel webhook for [notifications](#discord-notifications). Keep it secret.                           |
-| `DISCORD_ALERT_WEBHOOK_URL`  | `DISCORD_WEBHOOK_URL`               | A separate webhook for source alerts, so a public channel only gets listings.                                    |
+| Variable                    | Default                 | Purpose                                                                                                          |
+| --------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`         | none, required          | Password for the local database.                                                                                 |
+| `PYXIDA_PORT`               | `3000`                  | Host port for the web server.                                                                                    |
+| `CRAWL_INTERVAL_MINUTES`    | `180`                   | Wait between the end of one crawl and the start of the next.                                                     |
+| `REGISTRY_INTERVAL_DAYS`    | `7`                     | How often the board registry is rebuilt, from 1 to 30.                                                           |
+| `GEMINI_API_KEY`            | empty                   | Turns on the [AI features](#ai-features). Without it, Pyxida runs on rule-based verification only.               |
+| `GEMINI_MODEL`              | `gemini-3.5-flash-lite` | Any Gemini model with structured output and function calling.                                                    |
+| `GEMINI_FREE_TIER`          | `true`                  | Set to `false` on a paid Gemini project to review every listing and lift the per-minute pacing.                  |
+| `ASSISTANT_DAILY_CALLS`     | `20`                    | Model calls the assistant may make per UTC day, so visitors cannot spend the quota the worker needs.             |
+| `BASE_PATH`                 | `/`                     | Build-time path to serve the site under, such as `/pyxida/`. Rebuild the web image after changing it.            |
+| `PUBLIC_URL`                | empty                   | The site's public address, path included, such as `https://example.com/pyxida`, used for feed and Discord links. |
+| `DISCORD_WEBHOOK_URL`       | empty                   | A Discord channel webhook for [notifications](#discord-notifications). Keep it secret.                           |
+| `DISCORD_ALERT_WEBHOOK_URL` | `DISCORD_WEBHOOK_URL`   | A separate webhook for source alerts, so a public channel only gets listings.                                    |
 
 ### Discord notifications
 
@@ -110,11 +110,11 @@ uv run python spider.py
 
 ### AI features
 
-Pyxida calls models through [OpenRouter](https://openrouter.ai/). The default free model allows 20 requests a minute and 50 a day, or 1,000 a day once the account has bought $10 of credits. The worker paces itself to the per-minute limit, stops calling the model until the daily quota resets, and caches responses for 30 days. Set `OPENROUTER_MODEL` to a paid model to lift these limits. When the main model is down or rate limited, OpenRouter tries the free models in `OPENROUTER_FALLBACK_MODELS`; the free daily quota is shared by all of them. The assistant stops after `ASSISTANT_DAILY_CALLS` model calls a day (each question takes up to four), leaving the rest of the quota for the worker.
+Pyxida calls Google's [Gemini API](https://ai.google.dev/gemini-api/docs) through its OpenAI-compatible endpoint, with a key from [Google AI Studio](https://aistudio.google.com/apikey). Free-tier limits are set per project and model; check them on the [rate limit page](https://aistudio.google.com/rate-limit). On the free tier the worker paces itself to 10 requests a minute. After a daily-quota error it stops calling the model until the quota resets at midnight Pacific time. Responses are cached for 30 days. The assistant stops after `ASSISTANT_DAILY_CALLS` model calls a day (each question takes up to four), leaving the rest of the quota for the worker.
 
 - **Official page extraction.** For programme sites without a feed, the model picks listing links by number and quotes the deadline sentence. A call is published only if the quote appears word for word on the page, the parsed date matches, and the application link is one the page offers.
-- **Listing review.** Listings are checked for closure notices and fee requests, and get a short summary when the source has none. With a free model, only jobs whose board omits the employment type are sent. A listing is dropped only when the model quotes the sentence that proves it.
-- **Source discovery.** Once a week the model searches the web for official pages. Sites on `.ac.id`, `.go.id`, `.edu`, and `.gov` are crawled automatically; others wait for approval with `npm run sources`. Web search is billed even with a free model, so it is skipped without a credit balance.
+- **Listing review.** Listings are checked for closure notices and fee requests, and get a short summary when the source has none. On the free tier, only jobs whose board omits the employment type are sent. A listing is dropped only when the model quotes the sentence that proves it.
+- **Source discovery.** Once a week the model suggests official pages from what it already knows; it does not search the web, because the free tier does not include Google Search grounding. Each suggestion is fetched before it is kept. Sites on `.ac.id`, `.go.id`, `.edu`, and `.gov` are crawled automatically; others wait for approval with `npm run sources`.
 - **Assistant.** [Ask Pyxida](http://localhost:3000/assistant) answers through tool calls over the current catalogue and links each opportunity it mentions, limited to 30 requests per five minutes per server.
 
 ## Development

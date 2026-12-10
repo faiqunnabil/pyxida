@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
 import { z } from 'zod'
-import { chat, defaultFallbackModels, defaultModel, LlmError, structured } from '../src/server/llm'
+import { defaultModel, LlmError, nextPacificMidnight, structured } from '../src/server/llm'
 import type { LlmCache, LlmFetch } from '../src/server/llm'
 
 const completion = (content: string, status = 200) =>
   new Response(JSON.stringify({ model: 'test/model', choices: [{ message: { content } }] }), { status })
 
-function fakeOpenRouter(...responses: Array<Response | Error>) {
+function fakeGemini(...responses: Array<Response | Error>) {
   const calls: Array<{ url: string; body: Record<string, unknown>; headers: Headers }> = []
   const fetcher: LlmFetch = async (url, init) => {
     calls.push({ url, body: JSON.parse(String(init.body)), headers: new Headers(init.headers) })
     const next = responses.shift()
-    assert.ok(next, 'unexpected OpenRouter call')
+    assert.ok(next, 'unexpected Gemini call')
     if (next instanceof Error) throw next
     return next
   }
@@ -29,18 +29,17 @@ function memoryCache(): LlmCache & { size(): number } {
 }
 
 beforeEach(() => {
-  process.env.OPENROUTER_API_KEY = 'test-key'
-  delete process.env.OPENROUTER_MODEL
-  delete process.env.OPENROUTER_FALLBACK_MODELS
+  process.env.GEMINI_API_KEY = 'test-key'
+  delete process.env.GEMINI_MODEL
 })
 afterEach(() => {
-  delete process.env.OPENROUTER_API_KEY
+  delete process.env.GEMINI_API_KEY
 })
 
 const answer = z.object({ city: z.string() })
 
 test('requests strict JSON output, retries rate limits, and caches the validated answer', async () => {
-  const { fetcher, calls } = fakeOpenRouter(
+  const { fetcher, calls } = fakeGemini(
     new Response('', { status: 429 }),
     completion('```json\n{"city":"Bandung"}\n```'),
   )
@@ -51,38 +50,41 @@ test('requests strict JSON output, retries rate limits, and caches the validated
   assert.deepEqual(await ask(), { city: 'Bandung' })
   assert.equal(calls.length, 2)
   assert.equal(cache.size(), 1)
-  assert.equal(calls[1].url, 'https://openrouter.ai/api/v1/chat/completions')
+  assert.equal(calls[1].url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions')
   assert.equal(calls[1].headers.get('authorization'), 'Bearer test-key')
-  assert.deepEqual(calls[1].body.models, [defaultModel, ...defaultFallbackModels])
-  assert.deepEqual(calls[1].body.provider, { require_parameters: true })
+  assert.equal(calls[1].body.model, defaultModel)
+  assert.equal(calls[1].body.reasoning_effort, 'low')
   assert.deepEqual((calls[1].body.response_format as { type: string }).type, 'json_schema')
 })
 
 test('fails fast on client errors and rejects output outside the schema', async () => {
   const messages = [{ role: 'user' as const, content: 'Where?' }]
-  const denied = fakeOpenRouter(new Response('', { status: 401 }))
+  const denied = fakeGemini(new Response('', { status: 401 }))
   await assert.rejects(structured({ name: 'city', schema: answer, messages, fetcher: denied.fetcher }), /HTTP 401/)
   assert.equal(denied.calls.length, 1)
-  const wrong = fakeOpenRouter(completion('{"town":"Bandung"}'))
+  const wrong = fakeGemini(completion('{"town":"Bandung"}'))
   await assert.rejects(structured({ name: 'city', schema: answer, messages, fetcher: wrong.fetcher }), LlmError)
 })
 
-test('falls back only to free models other than the primary one', async () => {
-  process.env.OPENROUTER_MODEL = 'vendor/primary:free'
-  process.env.OPENROUTER_FALLBACK_MODELS =
-    ' vendor/backup:free, vendor/paid-model ,vendor/primary:free,,other/backup:free '
-  const { fetcher, calls } = fakeOpenRouter(completion('Hi'))
-  await chat({ messages: [{ role: 'user', content: 'Hi' }] }, fetcher)
-  assert.deepEqual(calls[0].body.models, ['vendor/primary:free', 'vendor/backup:free', 'other/backup:free'])
+test('daily quotas reset at the next Pacific midnight', () => {
+  const now = Date.UTC(2026, 11, 10, 3, 30)
+  const reset = nextPacificMidnight(now)
+  assert.ok(reset > now && reset <= now + 86_400_000)
+  const clock = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    hourCycle: 'h23',
+    timeStyle: 'medium',
+  })
+  assert.equal(clock.format(reset), '00:00:00')
 })
 
-test('stops calling a free model once its daily quota is spent', async () => {
+test('stops calling Gemini once the daily quota is spent', async () => {
   const messages = [{ role: 'user' as const, content: 'Where?' }]
-  const spent = fakeOpenRouter(
-    new Response('{"error":{"message":"Rate limit exceeded: free-models-per-day"}}', {
-      status: 429,
-      headers: { 'X-RateLimit-Reset': String(Date.now() + 60_000) },
-    }),
+  const spent = fakeGemini(
+    new Response(
+      '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","details":[{"violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}',
+      { status: 429 },
+    ),
   )
   await assert.rejects(structured({ name: 'city', schema: answer, messages, fetcher: spent.fetcher }), /daily limit/)
   await assert.rejects(structured({ name: 'town', schema: answer, messages, fetcher: spent.fetcher }), /daily limit/)

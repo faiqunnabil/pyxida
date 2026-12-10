@@ -32,10 +32,10 @@ function fakeModel(answers: Record<string, unknown | ((body: Record<string, unkn
 }
 
 beforeEach(() => {
-  process.env.OPENROUTER_API_KEY = 'test-key'
+  process.env.GEMINI_API_KEY = 'test-key'
 })
 afterEach(() => {
-  delete process.env.OPENROUTER_API_KEY
+  delete process.env.GEMINI_API_KEY
 })
 
 const now = new Date('2026-12-08T00:00:00Z')

@@ -6,10 +6,10 @@ x-database-env: &database-env
   PGUSER: pyxida
   PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
 
-x-openrouter-env: &openrouter-env
-  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-  OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3.5-super-vl:free}
-  OPENROUTER_FALLBACK_MODELS: ${OPENROUTER_FALLBACK_MODELS:-meta/muse-ember-1.1:free,nvidia/nemotron-3-ultra-550b-a55b:free}
+x-gemini-env: &gemini-env
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+  GEMINI_FREE_TIER: ${GEMINI_FREE_TIER:-true}
 
 services:
   db:
@@ -42,7 +42,7 @@ services:
       context: .
       target: worker
     environment:
-      <<: [*database-env, *openrouter-env]
+      <<: [*database-env, *gemini-env]
       CRAWL_INTERVAL_MINUTES: ${CRAWL_INTERVAL_MINUTES:-180}
       BOARD_REGISTRY_PATH: /registry/boards.json
       PUBLIC_URL: ${PUBLIC_URL:-}
@@ -73,7 +73,7 @@ services:
       args:
         BASE_PATH: ${BASE_PATH:-/}
     environment:
-      <<: [*database-env, *openrouter-env]
+      <<: [*database-env, *gemini-env]
       PUBLIC_URL: ${PUBLIC_URL:-}
       CRAWL_INTERVAL_MINUTES: ${CRAWL_INTERVAL_MINUTES:-180}
       ASSISTANT_DAILY_CALLS: ${ASSISTANT_DAILY_CALLS:-20}

@@ -82,14 +82,15 @@ test('accepts at most 16 turns that end with a user question', () => {
 })
 
 beforeEach(() => {
-  process.env.OPENROUTER_API_KEY = 'test-key'
+  process.env.GEMINI_API_KEY = 'test-key'
 })
 afterEach(() => {
-  delete process.env.OPENROUTER_API_KEY
+  delete process.env.GEMINI_API_KEY
 })
 
-test('answers from tool results and passes the catalogue only through tools', async () => {
-  const bodies: Array<{ messages: Array<{ role: string; content: string }> }> = []
+test('answers from tool results, passes the catalogue only through tools, and returns thought signatures', async () => {
+  const bodies: Array<{ messages: Array<{ role: string; content: string; tool_calls?: unknown[] }> }> = []
+  const signature = { google: { thought_signature: 'sig-1' } }
   const replies = [
     {
       content: null,
@@ -98,6 +99,7 @@ test('answers from tool results and passes the catalogue only through tools', as
           id: 'call-1',
           type: 'function',
           function: { name: 'search_opportunities', arguments: JSON.stringify({ ...filters, category: 'internship' }) },
+          extra_content: signature,
         },
       ],
     },
@@ -113,10 +115,12 @@ test('answers from tool results and passes the catalogue only through tools', as
   const toolMessage = bodies[1].messages.find((message) => message.role === 'tool')
   assert.match(toolMessage?.content ?? '', /Backend Engineering Intern/)
   assert.doesNotMatch(toolMessage?.content ?? '', /Merit Scholarship/)
+  const call = bodies[1].messages.find((message) => message.role === 'assistant')?.tool_calls?.[0]
+  assert.deepEqual((call as { extra_content?: unknown }).extra_content, signature)
 })
 
 test('explains when the assistant is not configured', async () => {
-  delete process.env.OPENROUTER_API_KEY
+  delete process.env.GEMINI_API_KEY
   assert.equal((await answerQuestion([{ role: 'user', content: 'Hi' }], items)).available, false)
 })
 

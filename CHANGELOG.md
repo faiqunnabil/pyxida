@@ -6,6 +6,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- Fallback to other free OpenRouter models when the main one is down or rate limited, set with `OPENROUTER_FALLBACK_MODELS`. Paid models are never used as fallbacks.
 - An Indonesian interface under `/id/`, with a language link in the header that opens the same page in the other language. Dates follow the Indonesian format and the assistant suggests questions in Indonesian.
 - `BASE_PATH` to serve the site under a path such as `/pyxida/`, `PUBLIC_URL` for absolute feed links, an nginx snippet, and `deploy/deploy.sh` to ship a commit to a Docker host.
 - Discord notifications: new listings after each crawl, and alerts when a source fails two crawls in a row or works again, with `npm run discord:test` to check the webhook.
@@ -54,6 +55,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Changed
 
+- Assistant replies render as Markdown, with headings, numbered and nested lists, code, and tables. Raw HTML, images, and links outside the catalogue are still not rendered.
 - Catalogue filters are one row of dropdowns with a "Reset filters" link, sorting sits next to the result count, and empty featured lists are hidden.
 - The assistant's question field grows with its text instead of offering a resize handle.
 - Form controls have borders with at least 3:1 contrast, and the dark-mode accent is softer.
@@ -86,5 +88,6 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Security
 
+- The assistant makes at most `ASSISTANT_DAILY_CALLS` model calls per day (20 by default), so anonymous visitors can no longer use up the free OpenRouter quota the worker relies on.
 - The crawler connects only to public IP addresses and validates every redirect, including `robots.txt` redirects.
 - The assistant renders only links to catalogue pages.

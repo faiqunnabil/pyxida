@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Send } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { FormEvent, KeyboardEvent, ReactNode } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import type { AssistantInput } from '../assistant-input'
 import { askAssistant } from '../catalog.functions'
+import { Reply } from '../components/reply'
 import { translate, useLocale } from '../i18n'
 
 export const Route = createFileRoute('/assistant')({
@@ -26,55 +27,6 @@ const suggestions = {
     'Kompetisi jaringan di Indonesia',
     'Konferensi cloud yang membuka call for papers',
   ],
-}
-
-function inline(text: string, key: string): ReactNode[] {
-  const parts: ReactNode[] = []
-  const pattern = /\[([^\]]+)\]\(\s*([^)\s]+)\s*\)|\*\*([^*]+)\*\*/g
-  let last = 0
-  for (const match of text.matchAll(pattern)) {
-    parts.push(text.slice(last, match.index))
-    const id = match[2]?.match(/^\/opportunity\/([a-f0-9]{24})$/)?.[1]
-    if (match[3]) parts.push(<strong key={`${key}-${match.index}`}>{match[3]}</strong>)
-    else if (id)
-      parts.push(
-        <Link key={`${key}-${match.index}`} to="/opportunity/$id" params={{ id }}>
-          {match[1]}
-        </Link>,
-      )
-    // Only catalogue links are rendered; listing text could steer the model toward other URLs.
-    else parts.push(match[1])
-    last = match.index + match[0].length
-  }
-  parts.push(text.slice(last))
-  return parts
-}
-
-function RichText({ text }: { text: string }) {
-  const blocks: ReactNode[] = []
-  let items: string[] = []
-  const flush = () => {
-    if (items.length)
-      blocks.push(
-        <ul key={`list-${blocks.length}`}>
-          {items.map((item, index) => (
-            <li key={index}>{inline(item, `item-${blocks.length}-${index}`)}</li>
-          ))}
-        </ul>,
-      )
-    items = []
-  }
-  for (const line of text.split('\n').map((value) => value.trim())) {
-    const item = line.match(/^(?:[-*]|\d+\.)\s+(.*)$/)?.[1]
-    if (item) items.push(item)
-    else {
-      flush()
-      if (line)
-        blocks.push(<p key={`p-${blocks.length}`}>{inline(line.replace(/^#+\s*/, ''), `p-${blocks.length}`)}</p>)
-    }
-  }
-  flush()
-  return <>{blocks}</>
 }
 
 function Assistant() {
@@ -101,7 +53,7 @@ function Assistant() {
     setPending(true)
     try {
       const { reply } = await askAssistant({ data: { messages: history } })
-      setTurns([...history, { role: 'assistant', content: reply }])
+      setTurns([...history, { role: 'assistant', content: t(reply) }])
     } catch {
       setTurns([
         ...history,
@@ -154,7 +106,7 @@ function Assistant() {
         {turns.map((turn, index) => (
           <div key={index} className={`chat-turn chat-${turn.role}`}>
             <p className="label">{turn.role === 'user' ? t('You') : 'Pyxida'}</p>
-            {turn.role === 'user' ? <p>{turn.content}</p> : <RichText text={turn.content} />}
+            {turn.role === 'user' ? <p>{turn.content}</p> : <Reply text={turn.content} />}
           </div>
         ))}
         {pending && (

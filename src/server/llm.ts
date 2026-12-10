@@ -21,6 +21,7 @@ type Request = {
 }
 
 export const defaultModel = 'nvidia/nemotron-3.5-super-vl:free'
+export const defaultFallbackModels = ['meta/muse-ember-1.1:free', 'nvidia/nemotron-3-ultra-550b-a55b:free']
 const endpoint = 'https://openrouter.ai/api/v1/chat/completions'
 const maxConcurrent = 4
 const freeRequestsPerMinute = 20
@@ -30,7 +31,11 @@ export class LlmError extends Error {}
 export function llmConfig() {
   const key = process.env.OPENROUTER_API_KEY?.trim()
   const model = process.env.OPENROUTER_MODEL?.trim() || defaultModel
-  return key ? { key, model, free: model.endsWith(':free') } : undefined
+  const fallbacks = (process.env.OPENROUTER_FALLBACK_MODELS ?? defaultFallbackModels.join(','))
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => id.endsWith(':free') && id !== model)
+  return key ? { key, model, fallbacks, free: model.endsWith(':free') } : undefined
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -100,7 +105,8 @@ export async function chat(request: Request, fetcher: LlmFetch = fetch) {
           method: 'POST',
           headers: { Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json', 'X-Title': 'Pyxida' },
           body: JSON.stringify({
-            model: config.model,
+            models: [config.model, ...config.fallbacks],
+            provider: { require_parameters: true },
             temperature: 0,
             max_tokens: 4_000,
             reasoning: { effort: 'low' },

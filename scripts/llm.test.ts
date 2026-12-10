@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
 import { z } from 'zod'
-import { defaultModel, LlmError, structured } from '../src/server/llm'
+import { chat, defaultFallbackModels, defaultModel, LlmError, structured } from '../src/server/llm'
 import type { LlmCache, LlmFetch } from '../src/server/llm'
 
 const completion = (content: string, status = 200) =>
@@ -31,6 +31,7 @@ function memoryCache(): LlmCache & { size(): number } {
 beforeEach(() => {
   process.env.OPENROUTER_API_KEY = 'test-key'
   delete process.env.OPENROUTER_MODEL
+  delete process.env.OPENROUTER_FALLBACK_MODELS
 })
 afterEach(() => {
   delete process.env.OPENROUTER_API_KEY
@@ -52,7 +53,8 @@ test('requests strict JSON output, retries rate limits, and caches the validated
   assert.equal(cache.size(), 1)
   assert.equal(calls[1].url, 'https://openrouter.ai/api/v1/chat/completions')
   assert.equal(calls[1].headers.get('authorization'), 'Bearer test-key')
-  assert.equal(calls[1].body.model, defaultModel)
+  assert.deepEqual(calls[1].body.models, [defaultModel, ...defaultFallbackModels])
+  assert.deepEqual(calls[1].body.provider, { require_parameters: true })
   assert.deepEqual((calls[1].body.response_format as { type: string }).type, 'json_schema')
 })
 
@@ -63,6 +65,15 @@ test('fails fast on client errors and rejects output outside the schema', async 
   assert.equal(denied.calls.length, 1)
   const wrong = fakeOpenRouter(completion('{"town":"Bandung"}'))
   await assert.rejects(structured({ name: 'city', schema: answer, messages, fetcher: wrong.fetcher }), LlmError)
+})
+
+test('falls back only to free models other than the primary one', async () => {
+  process.env.OPENROUTER_MODEL = 'vendor/primary:free'
+  process.env.OPENROUTER_FALLBACK_MODELS =
+    ' vendor/backup:free, vendor/paid-model ,vendor/primary:free,,other/backup:free '
+  const { fetcher, calls } = fakeOpenRouter(completion('Hi'))
+  await chat({ messages: [{ role: 'user', content: 'Hi' }] }, fetcher)
+  assert.deepEqual(calls[0].body.models, ['vendor/primary:free', 'vendor/backup:free', 'other/backup:free'])
 })
 
 test('stops calling a free model once its daily quota is spent', async () => {

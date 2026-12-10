@@ -235,7 +235,7 @@ test('reuses recent pages within a crawl but keeps only a bounded number of them
     if (url.pathname === '/jobs') fetched.push(url.hostname)
     return new Response('ok')
   })
-  for (const host of hosts) await crawler.get(`https://${host}/jobs`, rules)
+  await Promise.all(hosts.map((host) => crawler.get(`https://${host}/jobs`, rules)))
   await crawler.get(`https://${hosts[64]}/jobs`, rules)
   assert.equal(fetched.length, 65)
   await crawler.get(`https://${hosts[0]}/jobs`, rules)

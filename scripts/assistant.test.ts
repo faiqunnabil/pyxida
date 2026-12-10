@@ -71,6 +71,7 @@ test('filters the catalogue by category, field, keywords, and deadline window', 
     ['Backend Engineering Intern'],
   )
   assert.equal(searchCatalog(items, { ...filters, field: 'iot' }, now).length, 0)
+  assert.equal(searchCatalog(items, { ...filters, category: 'internship' }, now)[0].deadline, '2026-12-20 23:59 WIB')
 })
 
 test('accepts at most 16 turns that end with a user question', () => {
@@ -138,4 +139,23 @@ test('forces an answer from gathered results on the last round', async () => {
     bodies.map((body) => body.tool_choice),
     ['auto', 'auto', 'auto', 'none'],
   )
+})
+
+test('stops calling the model once the daily call limit is spent', async () => {
+  process.env.ASSISTANT_DAILY_CALLS = '1'
+  try {
+    const now = new Date('2030-01-01T10:00:00Z')
+    let calls = 0
+    const fetcher: LlmFetch = async () => {
+      calls++
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'Here you go.' } }] }))
+    }
+    const ask = (day: Date) => answerQuestion([{ role: 'user', content: 'Hi' }], items, { fetcher, now: day })
+    assert.equal((await ask(now)).reply, 'Here you go.')
+    assert.match((await ask(now)).reply, /daily limit/)
+    assert.equal(calls, 1)
+    assert.equal((await ask(new Date('2030-01-02T00:00:01Z'))).reply, 'Here you go.')
+  } finally {
+    delete process.env.ASSISTANT_DAILY_CALLS
+  }
 })

@@ -292,6 +292,12 @@ const indonesian: Record<string, string> = {
   'Ask about internships, scholarships, competitions…': 'Tanya soal magang, beasiswa, kompetisi…',
   Send: 'Kirim',
   'The assistant could not answer. Try again in a moment.': 'Asisten tidak bisa menjawab. Coba lagi sebentar lagi.',
+  'The assistant has reached its daily limit. Try again tomorrow.':
+    'Asisten sudah mencapai batas hariannya. Coba lagi besok.',
+  'The assistant is busy. Try again in a few minutes.': 'Asisten sedang sibuk. Coba lagi beberapa menit lagi.',
+  'The assistant could not reach the language model. Try again later.':
+    'Asisten tidak bisa menghubungi model bahasa. Coba lagi nanti.',
+  'The assistant is not configured on this server.': 'Asisten belum diaktifkan di server ini.',
 }
 
 /** English text in the given locale; text without a translation stays English. */

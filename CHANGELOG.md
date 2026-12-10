@@ -55,6 +55,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Changed
 
+- The assistant's question field colours Markdown as you type: headings, list markers, bold, italics, links, and code. Your own messages in the conversation render as Markdown too.
 - Assistant replies render as Markdown, with headings, numbered and nested lists, code, and tables. Raw HTML, images, and links outside the catalogue are still not rendered.
 - Catalogue filters are one row of dropdowns with a "Reset filters" link, sorting sits next to the result count, and empty featured lists are hidden.
 - The assistant's question field grows with its text instead of offering a resize handle.

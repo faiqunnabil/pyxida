@@ -106,7 +106,7 @@ function Assistant() {
         {turns.map((turn, index) => (
           <div key={index} className={`chat-turn chat-${turn.role}`}>
             <p className="label">{turn.role === 'user' ? t('You') : 'Pyxida'}</p>
-            {turn.role === 'user' ? <p>{turn.content}</p> : <Reply text={turn.content} />}
+            <Reply text={turn.content} />
           </div>
         ))}
         {pending && (

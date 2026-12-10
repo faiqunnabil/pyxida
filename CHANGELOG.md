@@ -6,6 +6,7 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- About three times as many job boards: the registry now checks the Greenhouse, Lever, and Ashby company lists from job-board-aggregator, pages through every Kalibrr job, tries a list of Indonesian employers on every supported ATS, and counts more Indonesian cities. The worker crawls eight sources at a time.
 - An Indonesian interface under `/id/`, with a language link in the header that opens the same page in the other language. Dates follow the Indonesian format and the assistant suggests questions in Indonesian.
 - `BASE_PATH` to serve the site under a path such as `/pyxida/`, `PUBLIC_URL` for absolute feed links, an nginx snippet, and `deploy/deploy.sh` to ship a commit to a Docker host.
 - Discord notifications: new listings after each crawl, and alerts when a source fails two crawls in a row or works again, with `npm run discord:test` to check the webhook.

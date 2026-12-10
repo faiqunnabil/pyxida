@@ -17,6 +17,7 @@ BOARD_URL = re.compile(
     r")"
 )
 MARKDOWN_LINK = re.compile(r"\[([^\]\[<>]{2,80})\]\((https?://[^)\s]+)\)")
+GUESS_ATS = ("greenhouse", "lever", "ashby", "workable", "recruitee", "teamtailor")
 RESERVED = {"embed", "v1", "api", "jobs", "job_app", "b", "meeting", "search", "j", "www", "app", "career", "careers"}
 
 TECH_ROLE = re.compile(
@@ -30,13 +31,15 @@ TECH_ROLE = re.compile(
     re.I,
 )
 INDONESIA = re.compile(
-    r"\b(?:indonesia|jakarta|bandung|surabaya|yogyakarta|bali|denpasar|medan|semarang|tangerang|bekasi|depok|bogor)\b",
+    r"\b(?:indonesia|jakarta|bandung|surabaya|yogyakarta|jogja|bali|denpasar|medan|semarang|tangerang|bekasi|depok|bogor|"
+    r"malang|makassar|batam|surakarta|palembang|balikpapan|pekanbaru|manado|pontianak|lampung|cikarang|karawang)\b",
     re.I,
 )
 
 KALIBRR_SEARCH = "https://www.kalibrr.com/kjs/job_board/search"
 WORKABLE_SEARCH = "https://jobs.workable.com/api/v1/jobs"
 KALIBRR_QUERIES = (
+    "",
     "software engineer",
     "developer",
     "programmer",
@@ -180,6 +183,18 @@ def extract_boards(text: str) -> dict[tuple[str, str], str]:
         if key and not found.get(key):
             found[key] = name.strip()
     return found
+
+
+def slug_list(ats: str, payload) -> dict[tuple[str, str], str]:
+    """Boards from a seed that is a plain JSON list of one ATS's board slugs."""
+    slugs = payload if isinstance(payload, list) else []
+    return {key: "" for key in (_key(ats, slug) for slug in slugs if isinstance(slug, str)) if key}
+
+
+def guessed_boards(names: str) -> dict[tuple[str, str], str]:
+    """Every supported ATS tried for each slug in a newline-separated list; comment lines start with #."""
+    slugs = [line.strip() for line in names.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    return {key: "" for slug in slugs for ats in GUESS_ATS if (key := _key(ats, slug))}
 
 
 def extract_listings(rows: list[dict]) -> dict[tuple[str, str], str]:

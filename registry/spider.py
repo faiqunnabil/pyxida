@@ -22,9 +22,11 @@ from boards import (
     board_url,
     extract_boards,
     extract_listings,
+    guessed_boards,
     kalibrr_companies,
     kalibrr_search_url,
     same_company,
+    slug_list,
     summarise,
     teamtailor_feed,
     workable_companies,
@@ -36,7 +38,7 @@ HERE = Path(__file__).parent
 DEFAULT_OUTPUT = HERE.parent / "src" / "server" / "boards.json"
 USER_AGENT = "PyxidaBot/0.1 (+https://github.com/faiqunnabil/pyxida)"
 RAW = "https://raw.githubusercontent.com"
-MAX_KALIBRR_RESULTS = 1000
+MAX_KALIBRR_RESULTS = 3000
 MAX_WORKABLE_PAGES = 100
 MIN_KEPT_SHARE = 0.5
 SEEDS = [
@@ -47,6 +49,11 @@ SEEDS = [
     f"{RAW}/speedyapply/2026-SWE-College-Jobs/main/README.md",
     f"{RAW}/poteto/hiring-without-whiteboards/main/README.md",
 ]
+SLUG_LISTS = {
+    ats: f"{RAW}/Riley-Dorrington/job-board-aggregator/main/data/{ats}_companies.json"
+    for ats in ("greenhouse", "lever", "ashby")
+}
+INDONESIAN_EMPLOYERS = HERE / "indonesia.txt"
 
 
 class BoardSpider(Spider):
@@ -67,6 +74,10 @@ class BoardSpider(Spider):
     async def start_requests(self):
         for url in SEEDS:
             yield Request(url, callback=self.parse)
+        for ats, url in SLUG_LISTS.items():
+            yield Request(url, callback=self.parse_slug_list, meta={"ats": ats})
+        for ats, slug in guessed_boards(INDONESIAN_EMPLOYERS.read_text(encoding="utf8")):
+            yield Request(board_url(ats, slug), callback=self.parse_board, meta={"board": (ats, slug, "")})
         for text in KALIBRR_QUERIES:
             yield Request(kalibrr_search_url(text), callback=self.parse_kalibrr, meta={"text": text, "offset": 0})
         yield Request(workable_search_url(), callback=self.parse_workable_search, meta={"page": 1})
@@ -79,6 +90,17 @@ class BoardSpider(Spider):
         found = extract_listings(json.loads(text)) if response.url.endswith(".json") else extract_boards(text)
         for (ats, slug), company in found.items():
             yield Request(board_url(ats, slug), callback=self.parse_board, meta={"board": (ats, slug, company)})
+
+    async def parse_slug_list(self, response: Response):
+        if response.status != 200:
+            self.logger.warning("slug list %s returned HTTP %s", response.url, response.status)
+            return
+        try:
+            payload = json.loads(response.body)
+        except ValueError:
+            return
+        for ats, slug in slug_list(response.meta["ats"], payload):
+            yield Request(board_url(ats, slug), callback=self.parse_board, meta={"board": (ats, slug, "")})
 
     async def parse_board(self, response: Response):
         if response.status != 200:

@@ -2,9 +2,11 @@ from boards import (
     canonical_board,
     extract_boards,
     extract_listings,
+    guessed_boards,
     kalibrr_companies,
     kalibrr_search_url,
     same_company,
+    slug_list,
     summarise,
     teamtailor_feed,
     workable_companies,
@@ -203,3 +205,23 @@ def test_teamtailor_feeds_with_a_dtd_are_refused():
     bomb = '<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "aaaa">]><rss><channel><title>&a;</title></channel></rss>'
     with pytest.raises(ElementTree.ParseError):
         teamtailor_feed(bomb)
+
+
+def test_slug_lists_keep_only_valid_board_slugs():
+    assert slug_list("greenhouse", ["Acme", "acme", "embed", "../etc", 42, "x" * 81]) == {("greenhouse", "acme"): ""}
+    assert slug_list("lever", ["Acme-Robotics"]) == {("lever", "Acme-Robotics"): ""}
+    assert slug_list("ashby", {"not": "a list"}) == {}
+
+
+def test_indonesian_employer_slugs_are_tried_on_every_supported_ats():
+    found = guessed_boards("# a comment\n tokopedia \n\nembed\n")
+    assert set(found) == {
+        (ats, "tokopedia") for ats in ("greenhouse", "lever", "ashby", "workable", "recruitee", "teamtailor")
+    }
+
+
+def test_indonesian_cities_beyond_java_mark_a_board_as_indonesian():
+    payload = {
+        "jobs": [{"title": "Backend Engineer", "location": "Makassar", "jobUrl": "https://jobs.ashbyhq.com/acme/1"}]
+    }
+    assert summarise("ashby", "acme", "Acme", payload)["indonesia"] is True

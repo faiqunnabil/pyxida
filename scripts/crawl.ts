@@ -28,6 +28,7 @@ import { opportunityId, recentlyVerified, verifyCandidate } from '../src/server/
 import type { Opportunity } from '../src/opportunity'
 
 const discoveryIntervalMs = 7 * 86_400_000
+const parallelSources = 8
 const watch = process.argv.includes('--watch')
 const interval = crawlIntervalMinutes()
 const shutdown = new AbortController()
@@ -90,76 +91,83 @@ async function crawl() {
     const boards = await loadRegistry()
     console.log(JSON.stringify({ event: 'registry_loaded', boards: boards.length }))
     const sources = [...jobSources(boards), ...feedSources, ...programSources, ...(await aiSources(crawler))]
-    const summary = []
-    for (let start = 0; start < sources.length && !shutdown.signal.aborted; start += 4) {
-      const scans = await Promise.all(
-        sources.slice(start, start + 4).map(async (source) => {
-          const rejected: Record<string, number> = {}
-          const began = performance.now()
-          let reused = 0
-          try {
-            const candidates = await source.discover(crawler)
-            const known = new Map((await readSourceOpportunities(source.key)).map((item) => [item.id, item]))
-            const verified: Opportunity[] = []
-            for (let index = 0; index < candidates.length; index += 6) {
-              await Promise.all(
-                candidates.slice(index, index + 6).map(async (candidate) => {
-                  const previous = known.get(opportunityId(candidate.key))
-                  if (previous && recentlyVerified(previous)) {
-                    verified.push(previous)
-                    reused += 1
-                    return
-                  }
-                  try {
-                    const { opportunity, text } = await verifyCandidate(candidate, crawler)
-                    verified.push(
-                      await review(opportunity, text, { needsEmployment: candidate.needsEmployment, cache: llmCache }),
-                    )
-                  } catch (error) {
-                    const reason = error instanceof CrawlError ? error.reason : 'response could not be processed'
-                    rejected[reason] = (rejected[reason] ?? 0) + 1
-                  }
-                }),
-              )
-            }
-            return {
-              source: source.key,
-              status: 'ok' as const,
-              discovered: candidates.length,
-              verified,
-              reused,
-              rejected,
-              error: undefined,
-              durationMs: Math.round(performance.now() - began),
-            }
-          } catch (error) {
-            return {
-              source: source.key,
-              status: 'unavailable' as const,
-              discovered: 0,
-              verified: [],
-              reused,
-              rejected,
-              error:
-                error instanceof CrawlError
-                  ? error.reason
-                  : error instanceof Error
-                    ? error.message
-                    : 'source could not be processed',
-              durationMs: Math.round(performance.now() - began),
-            }
-          }
-        }),
-      )
-
-      for (const scan of scans) {
-        // An unreachable source keeps its listings; they expire on their own after 24 hours.
-        if (scan.status === 'ok') await replaceSource(client, scan.source, scan.verified)
-        const result = { ...scan, verified: scan.verified.length }
-        summary.push(result)
-        console.log(JSON.stringify(result))
+    const summary: Array<Omit<Awaited<ReturnType<typeof scanSource>>, 'verified'> & { verified: number }> = []
+    let next = 0
+    let saved = Promise.resolve()
+    const scanSource = async (source: (typeof sources)[number]) => {
+      const rejected: Record<string, number> = {}
+      const began = performance.now()
+      let reused = 0
+      try {
+        const candidates = await source.discover(crawler)
+        const known = new Map((await readSourceOpportunities(source.key)).map((item) => [item.id, item]))
+        const verified: Opportunity[] = []
+        for (let index = 0; index < candidates.length; index += 6) {
+          await Promise.all(
+            candidates.slice(index, index + 6).map(async (candidate) => {
+              const previous = known.get(opportunityId(candidate.key))
+              if (previous && recentlyVerified(previous)) {
+                verified.push(previous)
+                reused += 1
+                return
+              }
+              try {
+                const { opportunity, text } = await verifyCandidate(candidate, crawler)
+                verified.push(
+                  await review(opportunity, text, { needsEmployment: candidate.needsEmployment, cache: llmCache }),
+                )
+              } catch (error) {
+                const reason = error instanceof CrawlError ? error.reason : 'response could not be processed'
+                rejected[reason] = (rejected[reason] ?? 0) + 1
+              }
+            }),
+          )
+        }
+        return {
+          source: source.key,
+          status: 'ok' as const,
+          discovered: candidates.length,
+          verified,
+          reused,
+          rejected,
+          error: undefined,
+          durationMs: Math.round(performance.now() - began),
+        }
+      } catch (error) {
+        return {
+          source: source.key,
+          status: 'unavailable' as const,
+          discovered: 0,
+          verified: [],
+          reused,
+          rejected,
+          error:
+            error instanceof CrawlError
+              ? error.reason
+              : error instanceof Error
+                ? error.message
+                : 'source could not be processed',
+          durationMs: Math.round(performance.now() - began),
+        }
       }
     }
+    // A fixed number of slots, so one slow source does not hold up the ones scanned beside it.
+    await Promise.all(
+      Array.from({ length: parallelSources }, async () => {
+        while (next < sources.length && !shutdown.signal.aborted) {
+          const scan = await scanSource(sources[next++])
+          // Saves run one at a time because they share one database connection.
+          saved = saved.then(async () => {
+            // An unreachable source keeps its listings; they expire on their own after 24 hours.
+            if (scan.status === 'ok') await replaceSource(client, scan.source, scan.verified)
+            const result = { ...scan, verified: scan.verified.length }
+            summary.push(result)
+            console.log(JSON.stringify(result))
+          })
+          await saved
+        }
+      }),
+    )
     await pruneLlmCache()
     const history = await client.query<{ summary: SourceStatus[] }>(
       'SELECT summary FROM verification_runs ORDER BY id DESC LIMIT 2',

@@ -158,7 +158,7 @@ function Method() {
           <div>
             <dt>How AI is used</dt>
             <dd>
-              When the server has an OpenRouter key, a language model reads official programme pages such as{' '}
+              When the server has a Gemini API key, a language model reads official programme pages such as{' '}
               <a href="https://www.chevening.org/scholarships/">Chevening</a> and{' '}
               <a href="https://www.outreachy.org/apply/">Outreachy</a> and points to the deadline sentence and
               application link. Pyxida publishes the call only if that sentence appears word for word on the page, the
@@ -240,7 +240,7 @@ function IndonesianMethod({ interval }: { interval: string }) {
       <div>
         <dt>Cara AI dipakai</dt>
         <dd>
-          Jika server punya kunci OpenRouter, model bahasa membaca halaman program resmi seperti{' '}
+          Jika server punya kunci API Gemini, model bahasa membaca halaman program resmi seperti{' '}
           <a href="https://www.chevening.org/scholarships/">Chevening</a> dan{' '}
           <a href="https://www.outreachy.org/apply/">Outreachy</a>, lalu menunjuk kalimat tenggat dan tautan
           pendaftaran. Pyxida hanya memublikasikannya jika kalimat itu muncul persis di halaman, tanggalnya terbaca

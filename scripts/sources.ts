@@ -22,7 +22,7 @@ try {
     for (const source of await listDiscoveredSources(status))
       console.log(`${source.status.padEnd(8)} ${source.category.padEnd(11)} ${source.url}  ${source.organization}`)
   } else if (command === 'discover') {
-    if (!llmConfig()) throw new Error('Set OPENROUTER_API_KEY to discover sources.')
+    if (!llmConfig()) throw new Error('Set GEMINI_API_KEY to discover sources.')
     const known = new Set((await listDiscoveredSources()).map((source) => source.url))
     const found = await discoverSources(createCrawler(), known, { cache: llmCache })
     await saveDiscoveredSources(found)

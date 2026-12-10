@@ -31,10 +31,10 @@ function fakeModel(answers: Record<string, unknown | ((body: Record<string, unkn
 }
 
 beforeEach(() => {
-  process.env.OPENROUTER_API_KEY = 'test-key'
+  process.env.GEMINI_API_KEY = 'test-key'
 })
 afterEach(() => {
-  delete process.env.OPENROUTER_API_KEY
+  delete process.env.GEMINI_API_KEY
 })
 
 const about =
@@ -56,7 +56,7 @@ test('activates restricted institutional domains, queues others, and drops dupli
       { url: 'https://scholarships.example.edu.ng/', organization: 'Lookalike', reason: 'Open registry.' },
     ],
   ]
-  const { fetcher, requests } = fakeModel({ source_search: () => ({ sources: batches.shift() ?? [] }) })
+  const { fetcher } = fakeModel({ source_search: () => ({ sources: batches.shift() ?? [] }) })
   const crawler = fixtureCrawler({
     [campus]: `<main>${about} ${about}</main>`,
     [company]: `<main>${about} ${about}</main>`,
@@ -71,5 +71,4 @@ test('activates restricted institutional domains, queues others, and drops dupli
       ['https://scholarships.example.edu.ng/', 'pending'],
     ],
   )
-  assert.deepEqual(requests[0].plugins, [{ id: 'web', max_results: 6 }])
 })

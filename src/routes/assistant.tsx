@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import type { AssistantInput } from '../assistant-input'
 import { askAssistant } from '../catalog.functions'
+import { highlightMarkdown } from '../components/markdown-highlight'
 import { Reply } from '../components/reply'
 import { translate, useLocale } from '../i18n'
 
@@ -34,6 +35,7 @@ function Assistant() {
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
+  const mirror = useRef<HTMLDivElement>(null)
   const locale = useLocale()
   const t = (text: string) => translate(locale, text)
 
@@ -42,7 +44,12 @@ function Assistant() {
     if (!field) return
     field.style.height = 'auto'
     field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`
+    if (mirror.current) mirror.current.scrollTop = field.scrollTop
   }, [draft])
+
+  function syncMirror() {
+    if (mirror.current && input.current) mirror.current.scrollTop = input.current.scrollTop
+  }
 
   async function send(question: string) {
     const content = question.trim().slice(0, 2_000)
@@ -120,16 +127,23 @@ function Assistant() {
         <label htmlFor="question" className="sr-only">
           {t('Your question')}
         </label>
-        <textarea
-          id="question"
-          ref={input}
-          value={draft}
-          maxLength={2_000}
-          rows={2}
-          placeholder={t('Ask about internships, scholarships, competitions…')}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={submitOnEnter}
-        />
+        <div className="question-field">
+          <div className="question-mirror" ref={mirror} aria-hidden="true">
+            {highlightMarkdown(draft)}
+            {'​'}
+          </div>
+          <textarea
+            id="question"
+            ref={input}
+            value={draft}
+            maxLength={2_000}
+            rows={2}
+            placeholder={t('Ask about internships, scholarships, competitions…')}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={submitOnEnter}
+            onScroll={syncMirror}
+          />
+        </div>
         <button type="submit" className="button button-primary" disabled={pending || !draft.trim()}>
           <Send size={17} aria-hidden="true" />
           <span>{t('Send')}</span>
